@@ -1,0 +1,270 @@
+---
+name: Scalar
+description: Math, one keystroke away. A drop of liquid glass that answers.
+colors:
+  porcelain: "#f4f5f7"
+  surface: "#ffffff"
+  sunken: "#eceef1"
+  ink: "#0e0f13"
+  ink-secondary: "#50545e"
+  ink-tertiary: "#686d78"
+  graphite: "#0b0c0e"
+  graphite-surface: "#17181c"
+  ink-night: "#f2f3f5"
+  ink-night-secondary: "#a6aab3"
+  molten-amber: "#ffc21a"
+  molten-orange: "#ff6a10"
+  molten-ember: "#e8261a"
+  accent-text: "#b93c0a"
+  accent-text-night: "#ff8a3d"
+typography:
+  display:
+    fontFamily: "Funnel Display, -apple-system, SF Pro Display, sans-serif"
+    fontSize: "clamp(84px, min(21vw, 36svh), 330px)"
+    fontWeight: 600
+    lineHeight: 1
+    letterSpacing: "-0.045em"
+  headline:
+    fontFamily: "Funnel Display, -apple-system, SF Pro Display, sans-serif"
+    fontSize: "clamp(44px, 7vw, 96px)"
+    fontWeight: 600
+    lineHeight: 0.98
+    letterSpacing: "-0.04em"
+  title:
+    fontFamily: "Funnel Display, -apple-system, SF Pro Display, sans-serif"
+    fontSize: "clamp(30px, 3.6vw, 44px)"
+    fontWeight: 600
+    lineHeight: 1.1
+    letterSpacing: "-0.03em"
+  body:
+    fontFamily: "Funnel Sans, -apple-system, SF Pro Text, sans-serif"
+    fontSize: "17px"
+    fontWeight: 400
+    lineHeight: 1.6
+  label:
+    fontFamily: "-apple-system, SF Pro Text, Funnel Sans, sans-serif"
+    fontSize: "15px"
+    fontWeight: 500
+    lineHeight: 1.3
+rounded:
+  key: "0.32em"
+  field: "12px"
+  well: "18px"
+  bar: "24px"
+  panel: "30px"
+  capsule: "9999px"
+spacing:
+  section: "160px"
+  section-compact: "112px"
+  gutter: "24px"
+components:
+  button-primary:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.surface}"
+    rounded: "{rounded.capsule}"
+    height: "52px"
+    padding: "0 28px"
+  button-primary-night:
+    backgroundColor: "{colors.ink-night}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.capsule}"
+    height: "52px"
+    padding: "0 28px"
+  button-glass:
+    textColor: "{colors.ink}"
+    rounded: "{rounded.capsule}"
+    height: "52px"
+    padding: "0 28px"
+  panel-glass:
+    rounded: "{rounded.panel}"
+    padding: "32px"
+  quick-bar:
+    rounded: "{rounded.bar}"
+    height: "62px"
+    width: "600px"
+  keycap:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.key}"
+---
+
+# Design System: Scalar
+
+## Overview
+
+**Creative North Star: "The Molten Drop"**
+
+Scalar is a single drop of liquid glass that answers. Everything around it is quiet porcelain by
+day and graphite by night, so the only colour on any screen is the molten glass itself: amber at
+the top of a stroke, orange through the body, ember where it pools. The glass is real (three.js
+transmission, refraction, dispersion), and the interface around it borrows macOS Liquid Glass:
+clear capsules and squircles that blur and saturate what passes behind them, lit by a bright rim
+on top.
+
+The site shows instead of telling. Headlines are short declaratives set huge in Funnel Display;
+the product proves itself through replicas of its own surfaces (the Quick Bar, the Workbench, its
+Bode plots) driven by the visitor's scroll. Copy stays to a line per idea.
+
+**Key Characteristics:**
+
+- One colour, used as material: molten glass, never a flat brand fill on large areas.
+- Neutral grounds that follow the system appearance (porcelain #f4f5f7, graphite #0b0c0e).
+- Liquid Glass surfaces: translucent, blurred, rimmed, softly shadowed.
+- Huge, tight Funnel Display headlines; Funnel Sans for reading; the Mac's own face inside app
+  replicas.
+- Motion is scroll-authored and physical: things fly, press, grow and settle with a long
+  exponential ease-out.
+
+## Colors
+
+Porcelain and graphite under one warm light, with molten glass as the only hue.
+
+### Primary
+
+- **Molten Orange** (`molten-orange`): the body of the glass. Plot strokes, carets, focus rings,
+  selection tint, the light a drop throws. Graphics only; it fails text contrast on porcelain.
+- **Molten Amber** (`molten-amber`): the cool, lit end of the glass gradient (tops of strokes,
+  the start of plot curves).
+- **Molten Ember** (`molten-ember`): the deep, pooled end of the gradient (feet of strokes, the
+  tail of plot curves).
+- **Kiln Text** (`accent-text`, `accent-text-night` at night): the one orange that may set text
+  and links (5.2:1 on porcelain, 8.3:1 on graphite).
+
+### Neutral
+
+- **Porcelain** (`porcelain`): the day ground for every page.
+- **Paper White** (`surface`): raised surfaces and the light glass tint.
+- **Sunken Porcelain** (`sunken`): wells for code, checksums and illustrations.
+- **Ink** (`ink`, 17.6:1): headlines, body emphasis and the day primary button.
+- **Graphite Grey** (`ink-secondary`, 7.0:1): body copy.
+- **Slate** (`ink-tertiary`, 4.8:1): meta lines, axis labels, line numbers.
+- **Graphite** (`graphite`) with `graphite-surface`, `ink-night` and `ink-night-secondary`: the
+  night appearance, mirrored role for role.
+
+### Named Rules
+
+**The One Material Rule.** Orange appears as glass, light, a stroke or a caret, never as a large
+flat fill. A screen without the molten glass on it should be fully neutral.
+
+**The Light Has a Source Rule.** Warm light on the ground only exists where a glass object casts
+it (the hero glyph, the icons' coloured shadow). No free-floating radial haze behind copy.
+
+## Typography
+
+**Display Font:** Funnel Display (with -apple-system, SF Pro Display)
+**Body Font:** Funnel Sans (with -apple-system, SF Pro Text)
+**Label/Mono Font:** the Mac system face for app replicas and keycaps; ui-monospace / SF Mono for
+code and the Workbench scratchpad
+
+**Character:** Funnel Display's soft, rounded geometry at semibold and very tight tracking reads
+like the glass glyph itself: smooth, heavy, poured. Funnel Sans keeps body copy calm and modern.
+
+### Hierarchy
+
+- **Display** (600, clamp(84px, min(21vw, 36svh), 330px), 1, -0.045em): the "Scalar" wordmark in
+  the hero, painted again inside the glass scene so the glyph refracts it.
+- **Headline** (600, clamp(44px, 7vw, 96px), 0.98, -0.04em): one per section ("Type it the way
+  you'd write it."). The statement list goes larger (up to 156px, -0.05em).
+- **Title** (600, clamp(30px, 3.6vw, 44px), 1.1, -0.03em): sub-sections on /download, the keys
+  row, changelog versions.
+- **Body** (400, 17px, 1.6): ink-secondary, max ~62–68ch, `text-wrap: pretty`.
+- **Label** (500, 13–15px, system face): pills, tabs, meta lines, axis ticks.
+
+### Named Rules
+
+**The One Line Rule.** A section says one thing, in one headline, usually under eight words. If it
+needs a paragraph, show it instead.
+
+## Layout
+
+Full-bleed, centred stages. The home page is a sequence of pinned scroll scenes (hero 420svh,
+Workbench 380svh) separated by free-scrolling sections with 112–160px of vertical breathing room.
+Content columns cap at 960–1180px; reading text caps at ~68ch. On phones every scene keeps the
+same story at full width with 12–24px gutters; the glass replicas scale by container units
+(`.qb` sizes in units of `min(1px, 100cqi/600)`).
+
+Without JavaScript the pinned scenes collapse to their finished state at natural height; with
+Reduce Motion they render still, unpinned.
+
+## Elevation & Depth
+
+Depth is physical: translucent layers over the ground, lit from above. Glass carries a bright inner
+rim (1px top highlight), a hairline edge, a faint bottom shade and a two-part shadow (a tight
+contact shadow and a long soft drop). Raised keys have a real side. Nothing else casts shadows.
+
+### Shadow Vocabulary
+
+- **Glass** (`inset 0 1px 0 rim, inset 0 -1px 1px shade, inset 0 0 0 0.5px edge, 0 1px 2px near, 0 22px 60px -18px far`):
+  every Liquid Glass surface.
+- **Action** (`inset 0 1px 0 action-rim, 0 1px 2px near, 0 10px 28px -10px far`): the primary
+  capsule.
+- **Key side** (`0 0.14em 0 key-side`, collapsing to 0.03em when pressed): keycaps.
+- **Cast light** (`drop-shadow(0 36px 48px rgba(255,106,16,0.32))`): an app icon throwing its own
+  orange light.
+
+### Named Rules
+
+**The Glass Over Something Rule.** Glass only goes where something passes behind it (scrolling
+content, the hero scene, other rows). On a flat empty ground use a plain surface instead.
+
+## Shapes
+
+Continuous, Mac-like curvature everywhere: full capsules for buttons, pills and the nav; 24px for
+the Quick Bar; 26–32px for large panels and windows; 18–22px for wells; squircle app icons. No
+sharp corners, no side-stripe borders. Dividers are 1px hairlines in `line`.
+
+## Components
+
+### Buttons
+
+- **Shape:** capsule (9999px), 32/40/52px tall.
+- **Primary:** graphite capsule with white text by day, white capsule with ink text by night, a
+  specular top edge, and on hover a sliver of molten light rising inside it.
+- **Glass:** clear Liquid Glass capsule with ink text, for the secondary action.
+- **Press:** scale to 0.97 with the glass ease.
+
+### Glass panels
+
+- **Corner Style:** 26–32px.
+- **Background:** white (day) or graphite (night) at 58–78% with 22px blur and 1.8 saturation.
+- **Shadow Strategy:** the Glass shadow above.
+- **Internal Padding:** 24–32px.
+
+### Navigation
+
+A floating glass capsule centred 16px from the top (max 780px). Scrolling down past 480px it
+tucks to a 300px capsule holding just the mark and Download; links return on scroll up. On phones
+the links move into a glass sheet with the theme switch.
+
+### Quick Bar (signature)
+
+The app's floating bar at its real geometry (600 × 62, radius 24): molten ƒ in the slot, input
+in the system face with an orange caret, typeset results below, action pills and the RAD|j chip.
+In the hero it grows out of a single drop as ⌥ and Space press.
+
+### Keycaps
+
+Glass-topped keys with a real side, sized by their legend (2.5em tall); scroll can press them.
+
+### Workbench window
+
+A glass window with neutral traffic lights, sheet tabs, a numbered scratchpad (monospace, the
+result column typeset with KaTeX) and a Bode plot whose magnitude stroke runs amber → ember.
+
+## Do's and Don'ts
+
+### Do:
+
+- **Do** keep porcelain/graphite neutral and let the molten glass be the only colour.
+- **Do** set orange text in `accent-text`, never in `molten-orange`.
+- **Do** keep headlines to one short line in Funnel Display at 600 with negative tracking.
+- **Do** show the product through replicas of its own surfaces, driven by scroll.
+- **Do** honour Reduce Motion with a still, unpinned version of every scene.
+- **Do** render the brand icon from `brand/render` rather than redrawing it by hand.
+
+### Don't:
+
+- **Don't** add radial colour haze behind copy; light needs a glass source.
+- **Don't** use gradient text, eyebrow labels, emoji icons or identical card grids.
+- **Don't** nest glass in glass; inner chips use the flat `glass-chip` treatment.
+- **Don't** add a second accent hue.

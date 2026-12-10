@@ -1,0 +1,194 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Scalar icon renderer</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "./three/build/three.module.js",
+          "three/addons/": "./three/examples/jsm/"
+        }
+      }
+    </script>
+  </head>
+  <body style="margin: 0; background: transparent">
+    <canvas id="c"></canvas>
+    <script type="module">
+      /*
+       * Renders Scalar's app icon and mark in WebGL. Query: ?variant=light|dark|mark&size=1024
+       * Run with `node brand/render/render.mjs` (Playwright), which writes PNGs into brand/.
+       */
+      import * as THREE from "three";
+      import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+      import { GLYPH_PATH, glyphMeshes, moltenMaterials, squircleShape } from "./glyph.mjs";
+
+      const q = new URLSearchParams(location.search);
+      const variant = q.get("variant") ?? "light";
+      const S = Number(q.get("size") ?? 1024);
+      const PLATES_EXPOSURE = { light: 0.92, dark: 1, mark: 0.92 };
+      const renderer = new THREE.WebGLRenderer({
+        canvas: document.getElementById("c"),
+        antialias: true,
+        alpha: true,
+        preserveDrawingBuffer: true,
+      });
+      renderer.setPixelRatio(1);
+      renderer.setSize(S, S);
+      renderer.toneMapping = THREE.NeutralToneMapping;
+      renderer.toneMappingExposure = PLATES_EXPOSURE[variant] ?? 1;
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      renderer.setClearColor(0x000000, 0);
+
+      const scene = new THREE.Scene();
+      scene.environment = new THREE.PMREMGenerator(renderer).fromScene(
+        new RoomEnvironment(),
+        0.04,
+      ).texture;
+      const camera = new THREE.PerspectiveCamera(18, 1, 10, 10000);
+      camera.position.set(0, 0, 3300);
+
+      const PLATES = {
+        light: {
+          top: "#FFFFFF",
+          bottom: "#E7E9EE",
+          shadow: "rgba(16,18,26,0.34)",
+          caustic: "rgba(255,110,16,0.6)",
+          emissive: 0.12,
+          attenuation: 150,
+          env: 1.2,
+          transmission: 0.5,
+        },
+        // Graphite: a dim coat, so the bright studio doesn't wash the plate out to grey.
+        dark: {
+          top: "#2A2C33",
+          bottom: "#0B0C0E",
+          shadow: "rgba(0,0,0,0.6)",
+          caustic: "rgba(255,100,16,0.75)",
+          emissive: 0.52,
+          attenuation: 150,
+          coat: 0.35,
+          plateEnv: 0.22,
+          tint: "#9a9a9a",
+          spec: 0.2,
+        },
+        mark: {
+          top: null,
+          bottom: null,
+          shadow: "rgba(16,18,26,0.0)",
+          caustic: "rgba(255,120,24,0.0)",
+          emissive: 0,
+        },
+      };
+      const plate = PLATES[variant];
+      const SCALE = variant === "mark" ? 1.62 : 1.14;
+
+      function canvasTexture(draw, size = 1024) {
+        const c = document.createElement("canvas");
+        c.width = c.height = size;
+        draw(c.getContext("2d"), size);
+        const t = new THREE.CanvasTexture(c);
+        t.colorSpace = THREE.SRGBColorSpace;
+        return t;
+      }
+
+      if (plate.top) {
+        const geo = new THREE.ExtrudeGeometry(squircleShape(824, 186), {
+          depth: 40,
+          bevelEnabled: true,
+          bevelThickness: 16,
+          bevelSize: 12,
+          bevelSegments: 14,
+          curveSegments: 96,
+        });
+        const pos = geo.attributes.position,
+          uv = geo.attributes.uv;
+        for (let i = 0; i < pos.count; i++)
+          uv.setXY(i, (pos.getX(i) + 412) / 824, (pos.getY(i) + 412) / 824);
+        const map = canvasTexture((g, n) => {
+          const lg = g.createLinearGradient(0, 0, 0, n);
+          lg.addColorStop(0, plate.top);
+          lg.addColorStop(1, plate.bottom);
+          g.fillStyle = lg;
+          g.fillRect(0, 0, n, n);
+        });
+        const mesh = new THREE.Mesh(
+          geo,
+          new THREE.MeshPhysicalMaterial({
+            map,
+            roughness: 0.42,
+            clearcoat: plate.coat ?? 1,
+            clearcoatRoughness: 0.22,
+            envMapIntensity: plate.plateEnv ?? 1,
+            color: plate.tint ?? "#ffffff",
+            specularIntensity: plate.spec ?? 1,
+          }),
+        );
+        mesh.position.z = -120;
+        scene.add(mesh);
+
+        // The glyph's shadow and the orange light it throws through itself, on the plate's face.
+        const path = new Path2D(GLYPH_PATH);
+        const light = canvasTexture((g) => {
+          g.translate(512, 512);
+          g.scale(SCALE, SCALE);
+          g.translate(-512, -512);
+          g.lineCap = "round";
+          g.lineJoin = "round";
+          g.save();
+          g.translate(26, 44);
+          g.filter = "blur(26px)";
+          g.strokeStyle = plate.shadow;
+          g.lineWidth = 72;
+          g.stroke(path);
+          g.restore();
+          g.save();
+          g.translate(16, 30);
+          g.filter = "blur(13px)";
+          g.strokeStyle = plate.caustic;
+          g.lineWidth = 40;
+          g.stroke(path);
+          g.restore();
+        });
+        const decal = new THREE.Mesh(
+          new THREE.PlaneGeometry(1024, 1024),
+          new THREE.MeshBasicMaterial({ map: light, transparent: true, depthWrite: false }),
+        );
+        decal.position.z = -63;
+        scene.add(decal);
+      } else {
+        // The mark alone still needs something behind it to bend: a soft porcelain backdrop that the
+        // page later removes with the alpha channel would tint it, so render against a light card.
+        const back = new THREE.Mesh(
+          new THREE.PlaneGeometry(4000, 4000),
+          new THREE.MeshBasicMaterial({ color: "#F4F5F7" }),
+        );
+        back.position.z = -400;
+        scene.add(back);
+      }
+
+      const glyph = glyphMeshes(
+        moltenMaterials({
+          emissive: plate.emissive,
+          attenuation: plate.attenuation,
+          env: plate.env,
+          transmission: plate.transmission,
+        }),
+        { radius: 33, depth: 30 },
+      );
+      glyph.scale.setScalar(SCALE);
+      glyph.position.z = 50;
+      glyph.rotation.set(-0.05, 0.14, 0);
+      scene.add(glyph);
+
+      const key = new THREE.DirectionalLight("#ffffff", 2.4);
+      key.position.set(-600, 900, 1400);
+      const fill = new THREE.DirectionalLight("#ffffff", 0.8);
+      fill.position.set(800, -400, 600);
+      scene.add(key, fill);
+
+      renderer.render(scene, camera);
+      window.DONE = true;
+    </script>
+  </body>
+</html>

@@ -33,9 +33,13 @@ export function CopyButton({ text, label, className = "" }: CopyButtonProps) {
       type="button"
       onClick={copy}
       aria-label={label}
-      className={`inline-flex size-8 shrink-0 items-center justify-center rounded-[8px] text-ink-2 hover:bg-quiet-hover hover:text-ink ${className}`}
+      className={`inline-flex size-8 shrink-0 items-center justify-center rounded-full text-ink-2 hover:bg-line hover:text-ink ${className}`}
     >
-      <Icon name={copied ? "check" : "copy"} size={16} className={copied ? "text-green" : ""} />
+      <Icon
+        name={copied ? "check" : "copy"}
+        size={16}
+        className={copied ? "text-accent-text" : ""}
+      />
       <span className="sr-only" aria-live="polite">
         {copied ? "Copied" : ""}
       </span>

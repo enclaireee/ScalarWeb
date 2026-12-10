@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
+import { Funnel_Display, Funnel_Sans } from "next/font/google";
 import { Footer } from "@/components/sections/Footer";
 import { Nav } from "@/components/sections/Nav";
 import { MotionProvider } from "@/components/motion/MotionProvider";
@@ -7,15 +7,17 @@ import { RevealObserver } from "@/components/motion/RevealObserver";
 import { DESCRIPTION, TAGLINE, siteUrl } from "@/lib/site";
 import "./globals.css";
 
-/**
- * SF Pro can't be self-hosted, so the system stack comes first and Inter is only the fallback
- * for visitors without it. It isn't preloaded: Macs never download it.
- */
-const inter = Inter({
+/** Funnel Display sets the words; Funnel Sans the reading text. Both are served by the site. */
+const display = Funnel_Display({
   subsets: ["latin"],
-  variable: "--font-inter",
+  variable: "--font-funnel-display",
   display: "swap",
-  preload: false,
+});
+
+const sans = Funnel_Sans({
+  subsets: ["latin"],
+  variable: "--font-funnel-sans",
+  display: "swap",
 });
 
 export const metadata: Metadata = {
@@ -43,8 +45,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#F9FAFC" },
-    { media: "(prefers-color-scheme: dark)", color: "#1C1E23" },
+    { media: "(prefers-color-scheme: light)", color: "#F4F5F7" },
+    { media: "(prefers-color-scheme: dark)", color: "#0B0C0E" },
   ],
 };
 
@@ -56,14 +58,14 @@ const BOOT_SCRIPT = `(function(){try{var d=document.documentElement;d.classList.
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={inter.variable} suppressHydrationWarning>
+    <html lang="en" className={`${display.variable} ${sans.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: BOOT_SCRIPT }} />
       </head>
       <body className="flex min-h-dvh flex-col bg-canvas text-ink">
         <a
           href="#main"
-          className="fixed top-3 left-3 z-[60] -translate-y-20 rounded-[8px] bg-surface px-3 py-2 text-[14px] font-medium text-ink shadow-md focus-visible:translate-y-0"
+          className="fixed top-3 left-3 z-[60] -translate-y-20 rounded-full bg-surface px-4 py-2 text-[14px] font-medium text-ink shadow-md focus-visible:translate-y-0"
         >
           Skip to content
         </a>

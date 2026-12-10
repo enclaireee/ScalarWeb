@@ -2,44 +2,26 @@ import "server-only";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
-import { GLYPH } from "./glyph";
 
 export const OG_SIZE = { width: 1200, height: 630 };
 
 /* Read once when the module loads, at build time, so rendering does no I/O of its own. */
-const [regular, semibold] = await Promise.all([
-  readFile(join(process.cwd(), "src/assets/fonts/Inter-Regular.otf")),
-  readFile(join(process.cwd(), "src/assets/fonts/Inter-SemiBold.otf")),
+const [display, sans, icon] = await Promise.all([
+  readFile(join(process.cwd(), "src/assets/fonts/FunnelDisplay-SemiBold.ttf")),
+  readFile(join(process.cwd(), "src/assets/fonts/FunnelSans-Regular.ttf")),
+  // The rendered glass icon (brand/render), on graphite: the card is always the night version.
+  readFile(join(process.cwd(), "src/assets/brand/scalar-icon-dark.png")),
 ]);
-
-/*
- * The app icon (docs/brand/app-icon.svg) without its SVG filters, which the image renderer
- * doesn't support; the shadow is drawn around it instead. The crossbar is a rounded rectangle
- * because a zero-height stroke is dropped by the renderer.
- */
-const { x, y, size: tile, radius } = GLYPH.tile;
-const ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${y} ${tile} ${tile}">
-<defs>
-<linearGradient id="bg" x1="160" y1="100" x2="864" y2="924" gradientUnits="userSpaceOnUse">
-<stop offset="0" stop-color="#3E56BA"/><stop offset="0.52" stop-color="#273680"/><stop offset="1" stop-color="#171D52"/>
-</linearGradient>
-<radialGradient id="glow" cx="30%" cy="22%" r="65%">
-<stop offset="0" stop-color="#7B96FF" stop-opacity="0.22"/><stop offset="1" stop-color="#7B96FF" stop-opacity="0"/>
-</radialGradient>
-</defs>
-<rect x="${x}" y="${y}" width="${tile}" height="${tile}" rx="${radius}" fill="url(#bg)"/>
-<rect x="${x}" y="${y}" width="${tile}" height="${tile}" rx="${radius}" fill="url(#glow)"/>
-<path d="${GLYPH.stem}" fill="none" stroke="#FFFFFF" stroke-width="${GLYPH.strokeWidth}" stroke-linecap="round"/>
-<rect x="403" y="443" width="224" height="58" rx="29" fill="#FFFFFF"/>
-</svg>`;
-const ICON_SRC = `data:image/svg+xml;base64,${Buffer.from(ICON_SVG).toString("base64")}`;
-const ICON_SIZE = 240;
+const ICON_SRC = `data:image/png;base64,${icon.toString("base64")}`;
+const ICON_SIZE = 380;
 
 /**
- * The shared social card: the app icon on Scalar's lit canvas with engineering paper, a title
- * and one line beneath it. Rendered once at build time.
+ * The shared social card: the molten glass icon on graphite with its own light behind it, a
+ * title in Funnel Display and one line beneath it. Rendered once at build time.
  */
 export function renderOgImage({ title, subtitle }: { title: string; subtitle: string }) {
+  // Long titles step down so they fit beside the icon (about 0.52em a letter in Funnel Display).
+  const titleSize = Math.min(128, Math.floor(620 / (title.length * 0.52)));
   return new ImageResponse(
     <div
       style={{
@@ -47,34 +29,25 @@ export function renderOgImage({ title, subtitle }: { title: string; subtitle: st
         height: "100%",
         display: "flex",
         alignItems: "center",
-        padding: "0 96px",
-        backgroundColor: "#F9FAFC",
+        padding: "0 88px 0 64px",
+        backgroundColor: "#0B0C0E",
         backgroundImage: [
-          "radial-gradient(ellipse 85% 85% at 32% -8%, rgba(123,150,255,0.22), rgba(123,150,255,0))",
-          "linear-gradient(to right, rgba(61,77,140,0.08) 1px, transparent 1px)",
-          "linear-gradient(to bottom, rgba(61,77,140,0.08) 1px, transparent 1px)",
+          "radial-gradient(circle at 25% 52%, rgba(255,106,16,0.34), rgba(255,106,16,0) 42%)",
+          "radial-gradient(circle at 25% 52%, rgba(232,38,26,0.16), rgba(232,38,26,0) 70%)",
         ].join(", "),
-        backgroundSize: "100% 100%, 50px 50px, 50px 50px",
-        fontFamily: "Inter",
+        fontFamily: "Funnel Sans",
       }}
     >
-      <div
-        style={{
-          display: "flex",
-          borderRadius: (ICON_SIZE * radius) / tile,
-          boxShadow: "0 1px 2px rgba(0,0,0,0.12), 0 18px 36px rgba(23,29,82,0.28)",
-        }}
-      >
-        {/* eslint-disable-next-line @next/next/no-img-element -- rendered to PNG by next/og */}
-        <img src={ICON_SRC} width={ICON_SIZE} height={ICON_SIZE} alt="" />
-      </div>
-      <div style={{ display: "flex", flexDirection: "column", marginLeft: 64 }}>
+      {/* eslint-disable-next-line @next/next/no-img-element -- rendered to PNG by next/og */}
+      <img src={ICON_SRC} width={ICON_SIZE} height={ICON_SIZE} alt="" />
+      <div style={{ display: "flex", flexDirection: "column", marginLeft: 40 }}>
         <div
           style={{
-            fontSize: 96,
+            fontFamily: "Funnel Display",
+            fontSize: titleSize,
             fontWeight: 600,
-            letterSpacing: "-0.035em",
-            color: "#1D1F24",
+            letterSpacing: "-0.045em",
+            color: "#F2F3F5",
             lineHeight: 1,
           }}
         >
@@ -82,11 +55,11 @@ export function renderOgImage({ title, subtitle }: { title: string; subtitle: st
         </div>
         <div
           style={{
-            marginTop: 26,
-            fontSize: 36,
-            color: "#5A5F6B",
-            lineHeight: 1.3,
-            maxWidth: 620,
+            marginTop: 24,
+            fontSize: 40,
+            color: "#A6AAB3",
+            lineHeight: 1.25,
+            maxWidth: 600,
           }}
         >
           {subtitle}
@@ -96,8 +69,8 @@ export function renderOgImage({ title, subtitle }: { title: string; subtitle: st
     {
       ...OG_SIZE,
       fonts: [
-        { name: "Inter", data: regular, weight: 400, style: "normal" },
-        { name: "Inter", data: semibold, weight: 600, style: "normal" },
+        { name: "Funnel Display", data: display, weight: 600, style: "normal" },
+        { name: "Funnel Sans", data: sans, weight: 400, style: "normal" },
       ],
     },
   );

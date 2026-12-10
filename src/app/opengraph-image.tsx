@@ -1,10 +1,10 @@
 import { OG_SIZE, renderOgImage } from "@/lib/og";
-import { TAGLINE } from "@/lib/site";
+import { SHORT_TAGLINE, TAGLINE } from "@/lib/site";
 
 export const alt = `Scalar: ${TAGLINE}`;
 export const size = OG_SIZE;
 export const contentType = "image/png";
 
 export default function Image() {
-  return renderOgImage({ title: "Scalar", subtitle: TAGLINE });
+  return renderOgImage({ title: "Scalar", subtitle: SHORT_TAGLINE });
 }

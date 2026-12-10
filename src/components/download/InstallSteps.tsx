@@ -1,10 +1,7 @@
-import type { ReactNode } from "react";
-import { ScalarAppIcon } from "@/components/brand/ScalarAppIcon";
-import { ScalarMark } from "@/components/brand/ScalarMark";
+import type { CSSProperties, ReactNode } from "react";
+import { AppIcon } from "@/components/brand/AppIcon";
 import { Icon } from "@/components/ui/Icon";
-import { MiniKeycap } from "@/components/ui/MiniKeycap";
-import { Raised } from "@/components/ui/Raised";
-import { Well } from "@/components/ui/Well";
+import { Keycap } from "@/components/ui/Keycap";
 
 /*
  * README.md, "Installation & Updates", plus the one step the README leaves out: releases are
@@ -13,39 +10,33 @@ import { Well } from "@/components/ui/Well";
  */
 export function InstallSteps() {
   return (
-    <ol className="grid gap-5 lg:grid-cols-3">
-      <Step number={1} title="Drag Scalar to Applications" illustration={<DragIllustration />}>
-        Open the disk image you downloaded and drag Scalar into your Applications folder.
+    <ol className="grid gap-x-10 gap-y-14 lg:grid-cols-3">
+      <Step number={1} title="Drag to Applications" illustration={<DragIllustration />}>
+        Open the disk image and drag Scalar into your Applications folder.
       </Step>
 
-      <Step number={2} title="Allow it to open, once" illustration={<GatekeeperIllustration />}>
+      <Step number={2} title="Allow it once" illustration={<GatekeeperIllustration />}>
         <p>
-          Scalar’s releases are signed ad hoc by its open-source build and aren’t notarized by
-          Apple. So the first time you open Scalar, macOS blocks it and says it can’t verify the
-          app.
+          Releases are signed ad hoc by Scalar’s open-source build, not notarized, so macOS blocks
+          the first launch.
         </p>
         <p className="mt-3">
-          Open{" "}
+          In{" "}
           <strong className="font-semibold text-ink">
             System Settings → Privacy &amp; Security
           </strong>
-          , scroll to Security, click{" "}
-          <strong className="font-semibold text-ink">Open Anyway</strong> next to Scalar, and
-          confirm with your password or Touch ID. You only do this once. You can{" "}
+          , click <strong className="font-semibold text-ink">Open Anyway</strong> next to Scalar.
+          You can{" "}
           <a href="#verify" className="font-medium text-accent-text hover:underline">
-            check the download’s SHA-256
+            check the SHA-256
           </a>{" "}
           first.
         </p>
       </Step>
 
-      <Step
-        number={3}
-        title="Take the tour, then press ⌥ Space"
-        illustration={<ShortcutIllustration />}
-      >
-        A short welcome tour shows you the shortcut, lets you try the Quick Bar live and sets your
-        conventions. Then press ⌥ Space to start calculating from anywhere.
+      <Step number={3} title="Press ⌥ Space" illustration={<ShortcutIllustration />}>
+        A short welcome tour lets you try the Quick Bar and set your conventions. Then ⌥ Space works
+        from any app.
       </Step>
     </ol>
   );
@@ -60,51 +51,44 @@ type StepProps = {
 
 function Step({ number, title, illustration, children }: StepProps) {
   return (
-    <Raised as="li" data-reveal style={{ "--i": number - 1 }} className="rounded-[20px] p-3">
-      <Well
+    <li data-reveal style={{ "--i": number - 1 } as CSSProperties}>
+      <div
         aria-hidden="true"
-        className="flex h-[150px] items-center justify-center overflow-hidden rounded-[13px]"
+        className="flex h-[150px] items-center justify-center border-b border-line"
       >
         {illustration}
-      </Well>
-      <div className="px-3 pt-5 pb-3">
-        <h3 className="flex items-center gap-3 text-[17px] font-semibold text-ink">
-          <span className="grid size-6 shrink-0 place-items-center rounded-full bg-accent-wash text-[13px] font-semibold text-accent-text">
+      </div>
+      <div className="pt-6">
+        <h3 className="flex items-center gap-3 text-[18px] font-semibold tracking-[-0.015em] text-ink">
+          <span className="grid size-7 shrink-0 place-items-center rounded-full bg-ink text-[13px] font-semibold text-canvas">
             {number}
           </span>
           {title}
         </h3>
-        <div className="mt-3 text-[14.5px] leading-relaxed text-ink-2">{children}</div>
+        <div className="mt-3 text-[15px] leading-relaxed text-ink-2">{children}</div>
       </div>
-    </Raised>
+    </li>
   );
 }
 
 function DragIllustration() {
   return (
-    <div className="flex items-center gap-5">
-      <div className="flex flex-col items-center gap-1.5">
-        <ScalarAppIcon size={58} />
-        <span className="text-[11px] font-medium text-ink-2">Scalar</span>
+    <div className="flex items-center gap-6">
+      <div className="flex flex-col items-center gap-2">
+        <AppIcon size={64} />
+        <span className="font-system text-[11px] font-medium text-ink-2">Scalar</span>
       </div>
       <Icon name="arrowRight" size={20} className="text-ink-3" />
-      <div className="flex flex-col items-center gap-1.5">
-        <svg width="58" height="58" viewBox="0 0 58 58" className="text-periwinkle">
+      <div className="flex flex-col items-center gap-2">
+        <svg width="64" height="64" viewBox="0 0 58 58" className="text-ink-3">
           <path
             d="M7 15a4 4 0 0 1 4-4h11.5a4 4 0 0 1 2.9 1.25L28 15h19a4 4 0 0 1 4 4v3H7z"
             fill="currentColor"
-            opacity="0.75"
+            opacity="0.55"
           />
-          <rect x="7" y="19" width="44" height="30" rx="4" fill="currentColor" />
-          <rect x="7" y="19" width="44" height="30" rx="4" fill="url(#folder-sheen)" />
-          <defs>
-            <linearGradient id="folder-sheen" x1="0" x2="0" y1="0" y2="1">
-              <stop offset="0" stopColor="#fff" stopOpacity="0.35" />
-              <stop offset="1" stopColor="#fff" stopOpacity="0" />
-            </linearGradient>
-          </defs>
+          <rect x="7" y="19" width="44" height="30" rx="4" fill="currentColor" opacity="0.8" />
         </svg>
-        <span className="text-[11px] font-medium text-ink-2">Applications</span>
+        <span className="font-system text-[11px] font-medium text-ink-2">Applications</span>
       </div>
     </div>
   );
@@ -112,14 +96,14 @@ function DragIllustration() {
 
 function GatekeeperIllustration() {
   return (
-    <div className="w-[250px] rounded-[10px] p-3 raised-low">
-      <p className="flex items-center gap-1.5 text-[11px] font-semibold text-ink">
-        <Icon name="shield" size={13} className="text-accent" />
+    <div className="glass relative w-[256px] rounded-[16px] p-3 font-system">
+      <p className="flex items-center gap-1.5 text-[11.5px] font-semibold text-ink">
+        <Icon name="shield" size={13} className="text-accent-text" />
         Privacy &amp; Security
       </p>
-      <div className="mt-2.5 flex items-center justify-between gap-3 rounded-[7px] bg-quiet px-2.5 py-2">
-        <span className="text-[10.5px] leading-snug text-ink-2">“Scalar” was blocked…</span>
-        <span className="quiet-button shrink-0 rounded-[6px] px-2 py-1 text-[10.5px] font-semibold text-ink">
+      <div className="mt-2.5 flex items-center justify-between gap-3 rounded-[10px] bg-sunken px-2.5 py-2">
+        <span className="text-[11px] leading-snug text-ink-2">“Scalar” was blocked…</span>
+        <span className="shrink-0 rounded-full bg-ink px-2.5 py-1 text-[11px] font-semibold text-canvas">
           Open Anyway
         </span>
       </div>
@@ -129,12 +113,11 @@ function GatekeeperIllustration() {
 
 function ShortcutIllustration() {
   return (
-    <div className="flex flex-col items-center gap-4">
-      <ScalarMark size={30} weight={1.1} className="text-accent" />
-      <span className="flex items-center gap-1.5">
-        <MiniKeycap>⌥</MiniKeycap>
-        <MiniKeycap>Space</MiniKeycap>
-      </span>
-    </div>
+    <span className="flex items-center gap-2">
+      <Keycap size={16}>⌥</Keycap>
+      <Keycap size={16} span={2.6}>
+        Space
+      </Keycap>
+    </span>
   );
 }

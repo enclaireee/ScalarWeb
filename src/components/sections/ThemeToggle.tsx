@@ -75,7 +75,7 @@ export function ThemeToggle() {
       role="radiogroup"
       onKeyDown={onKeyDown}
       aria-label="Appearance"
-      className="inline-flex h-8 items-center gap-0.5 rounded-full p-[3px] well"
+      className="inline-flex h-8 items-center gap-0.5 rounded-full bg-sunken p-[3px] shadow-[inset_0_0_0_0.5px_var(--line)]"
     >
       {OPTIONS.map((option) => {
         const active = theme === option.value;
@@ -91,7 +91,7 @@ export function ThemeToggle() {
             title={option.label}
             onClick={() => choose(option.value)}
             className={`inline-flex size-[26px] items-center justify-center rounded-full ${
-              active ? "text-ink raised-low" : "text-ink-3 hover:text-ink"
+              active ? "bg-surface text-ink glass-chip" : "text-ink-3 hover:text-ink"
             }`}
           >
             <Icon name={option.icon} size={14} />

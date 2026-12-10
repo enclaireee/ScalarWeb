@@ -8,7 +8,7 @@ export function InlineMarkdown({ nodes }: { nodes: Inline[] }) {
         return node.value;
       case "code":
         return (
-          <code key={index} className="rounded-[5px] bg-quiet px-1.5 py-0.5 text-[0.88em] text-ink">
+          <code key={index} className="bg-quiet rounded-[5px] px-1.5 py-0.5 text-[0.88em] text-ink">
             {node.value}
           </code>
         );

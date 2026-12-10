@@ -1,0 +1,253 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-10T20:18:00+00:00",
+  "title": "Design System: Scalar",
+  "extensions": {
+    "colorMeta": {
+      "molten-orange": {
+        "role": "primary",
+        "displayName": "Molten Orange",
+        "canonical": "#ff6a10",
+        "tonalRamp": [
+          "#3d1400",
+          "#6b2400",
+          "#9c3604",
+          "#c94a08",
+          "#ff6a10",
+          "#ff8f4d",
+          "#ffb98d",
+          "#ffe3cf"
+        ]
+      },
+      "molten-amber": {
+        "role": "primary",
+        "displayName": "Molten Amber",
+        "canonical": "#ffc21a",
+        "tonalRamp": [
+          "#3d2c00",
+          "#6b4e00",
+          "#9c7300",
+          "#cc9900",
+          "#ffc21a",
+          "#ffd35c",
+          "#ffe39a",
+          "#fff4d6"
+        ]
+      },
+      "molten-ember": {
+        "role": "primary",
+        "displayName": "Molten Ember",
+        "canonical": "#e8261a",
+        "tonalRamp": [
+          "#3a0805",
+          "#640e09",
+          "#8f150d",
+          "#bc1d13",
+          "#e8261a",
+          "#f05f56",
+          "#f69a94",
+          "#fcd8d5"
+        ]
+      },
+      "accent-text": {
+        "role": "primary",
+        "displayName": "Kiln Text",
+        "canonical": "#b93c0a"
+      },
+      "porcelain": {
+        "role": "neutral",
+        "displayName": "Porcelain",
+        "canonical": "#f4f5f7",
+        "tonalRamp": [
+          "#0e0f13",
+          "#2a2c33",
+          "#50545e",
+          "#686d78",
+          "#a6aab3",
+          "#d4d6db",
+          "#eceef1",
+          "#f4f5f7"
+        ]
+      },
+      "graphite": {
+        "role": "neutral",
+        "displayName": "Graphite",
+        "canonical": "#0b0c0e"
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#0e0f13"
+      },
+      "ink-secondary": {
+        "role": "neutral",
+        "displayName": "Graphite Grey",
+        "canonical": "#50545e"
+      },
+      "ink-tertiary": {
+        "role": "neutral",
+        "displayName": "Slate",
+        "canonical": "#686d78"
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Wordmark",
+        "purpose": "The hero wordmark, refracted by the glass glyph."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "One short line per section."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Sub-sections, keys row, changelog versions."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Reading copy, max ~68ch."
+      },
+      "label": {
+        "displayName": "System label",
+        "purpose": "App replicas, pills, keycaps, meta."
+      }
+    },
+    "shadows": [
+      {
+        "name": "glass",
+        "value": "inset 0 1px 0 var(--glass-rim), inset 0 -1px 1px var(--glass-shade), inset 0 0 0 0.5px var(--glass-edge), 0 1px 2px var(--shadow-near), 0 22px 60px -18px var(--shadow-far)",
+        "purpose": "Every Liquid Glass surface."
+      },
+      {
+        "name": "action",
+        "value": "inset 0 1px 0 var(--action-rim), 0 1px 2px var(--shadow-near), 0 10px 28px -10px var(--shadow-far)",
+        "purpose": "Primary capsule."
+      },
+      {
+        "name": "cast-light",
+        "value": "drop-shadow(0 36px 48px rgba(255,106,16,0.32))",
+        "purpose": "An app icon throwing its own molten light."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-glass",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Arrivals, reveals, button feedback: long exponential settle."
+      },
+      {
+        "name": "ease-press",
+        "value": "cubic-bezier(0.3, 0, 0.2, 1)",
+        "purpose": "Key presses."
+      },
+      {
+        "name": "reveal",
+        "value": "opacity 700ms, transform 900ms, filter 700ms (ease-glass), 70ms stagger",
+        "purpose": "Quiet arrivals for elements not driven by scroll."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Graphite capsule (white at night) for the one main action.",
+      "html": "<a class=\"ds-btn-primary\" href=\"#\">Download for Mac</a>",
+      "css": ".ds-btn-primary{position:relative;isolation:isolate;display:inline-flex;align-items:center;height:52px;padding:0 28px;border-radius:9999px;background:var(--action,#0e0f13);color:var(--action-text,#fff);font:600 16.5px/1 'Funnel Sans',-apple-system,sans-serif;text-decoration:none;overflow:hidden;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 1px 2px rgba(20,22,32,.1),0 10px 28px -10px rgba(20,22,32,.13);transition:transform 160ms cubic-bezier(.16,1,.3,1)}.ds-btn-primary::after{content:'';position:absolute;inset:0;z-index:-1;border-radius:inherit;background:radial-gradient(120% 140% at 50% 140%,rgba(255,106,16,.7),transparent 60%);opacity:0;transition:opacity 260ms cubic-bezier(.16,1,.3,1)}.ds-btn-primary:hover::after{opacity:1}.ds-btn-primary:active{transform:scale(.97)}.ds-btn-primary:focus-visible{outline:2px solid #ff6a10;outline-offset:3px}"
+    },
+    {
+      "name": "Glass Button",
+      "kind": "button",
+      "refersTo": "button-glass",
+      "description": "Clear Liquid Glass capsule for the secondary action.",
+      "html": "<a class=\"ds-btn-glass\" href=\"#\">What’s new</a>",
+      "css": ".ds-btn-glass{display:inline-flex;align-items:center;height:52px;padding:0 28px;border-radius:9999px;color:#0e0f13;font:500 16.5px/1 'Funnel Sans',-apple-system,sans-serif;text-decoration:none;background:linear-gradient(to bottom,rgba(255,255,255,.78),rgba(255,255,255,.58) 46%);backdrop-filter:blur(22px) saturate(1.8);box-shadow:inset 0 1px 0 rgba(255,255,255,.96),inset 0 -1px 1px rgba(14,15,19,.045),inset 0 0 0 .5px rgba(14,15,19,.07),0 1px 2px rgba(20,22,32,.1),0 22px 60px -18px rgba(20,22,32,.13);transition:transform 160ms cubic-bezier(.16,1,.3,1)}.ds-btn-glass:active{transform:scale(.97)}.ds-btn-glass:focus-visible{outline:2px solid #ff6a10;outline-offset:3px}"
+    },
+    {
+      "name": "Glass Navigation",
+      "kind": "nav",
+      "refersTo": "panel-glass",
+      "description": "Floating glass capsule with the molten mark, links and the primary action.",
+      "html": "<nav class=\"ds-nav\"><span class=\"ds-nav-mark\">ƒ</span><strong>Scalar</strong><a href=\"#\">Math</a><a href=\"#\">Workbench</a><a href=\"#\">Changelog</a><a class=\"ds-nav-cta\" href=\"#\">Download</a></nav>",
+      "css": ".ds-nav{display:flex;align-items:center;gap:20px;height:52px;padding:0 6px 0 18px;border-radius:9999px;font:500 14px/1 'Funnel Sans',-apple-system,sans-serif;color:#50545e;background:linear-gradient(to bottom,rgba(255,255,255,.78),rgba(255,255,255,.58) 46%);backdrop-filter:blur(22px) saturate(1.8);box-shadow:inset 0 1px 0 rgba(255,255,255,.96),inset 0 0 0 .5px rgba(14,15,19,.07),0 1px 2px rgba(20,22,32,.1),0 22px 60px -18px rgba(20,22,32,.13)}.ds-nav strong{font:600 18px/1 'Funnel Display',sans-serif;color:#0e0f13;margin-left:-12px}.ds-nav-mark{font:italic 700 22px/1 Georgia,serif;color:#ff6a10}.ds-nav a{color:inherit;text-decoration:none}.ds-nav a:hover{color:#0e0f13}.ds-nav-cta{margin-left:auto;height:40px;display:inline-flex;align-items:center;padding:0 16px;border-radius:9999px;background:#0e0f13;color:#fff!important;font-weight:600}"
+    },
+    {
+      "name": "Keycap",
+      "kind": "custom",
+      "refersTo": "keycap",
+      "description": "Glass-topped Mac key with a real side.",
+      "html": "<kbd class=\"ds-key\">⌥</kbd> <kbd class=\"ds-key ds-key-wide\">Space</kbd>",
+      "css": ".ds-key{display:inline-grid;place-items:center;height:2.5em;min-width:2.5em;padding:0 .7em;font:500 16px/1 -apple-system,sans-serif;color:#2a2c33;background:linear-gradient(to bottom,#fff,#eef0f3);border-radius:.32em;box-shadow:inset 0 1px 0 rgba(255,255,255,.96),inset 0 0 0 .5px rgba(14,15,19,.08),0 .17em 0 #cfd3da,0 .4em .7em rgba(20,22,32,.13);transition:transform 120ms cubic-bezier(.3,0,.2,1),box-shadow 120ms}.ds-key:active{transform:translateY(.12em);box-shadow:inset 0 1px 0 rgba(255,255,255,.96),inset 0 0 0 .5px rgba(14,15,19,.08),0 .03em 0 #cfd3da,0 .1em .2em rgba(20,22,32,.13)}.ds-key-wide{min-width:6.5em}"
+    },
+    {
+      "name": "Quick Bar",
+      "kind": "custom",
+      "refersTo": "quick-bar",
+      "description": "The app's floating bar at real geometry: molten ƒ, system-face input, orange caret.",
+      "html": "<div class=\"ds-qb\"><span class=\"ds-qb-mark\">ƒ</span><span>2x^2 - 6x + 3 = 0</span><i class=\"ds-qb-caret\"></i></div>",
+      "css": ".ds-qb{display:flex;align-items:center;gap:12px;width:min(600px,100%);height:62px;padding:0 22px;border-radius:24px;font:400 20px/1 -apple-system,'Funnel Sans',sans-serif;color:#0e0f13;background:linear-gradient(to bottom,rgba(255,255,255,.78),rgba(255,255,255,.58) 46%);backdrop-filter:blur(22px) saturate(1.8);box-shadow:inset 0 1px 0 rgba(255,255,255,.96),inset 0 0 0 .5px rgba(14,15,19,.07),0 1px 2px rgba(20,22,32,.1),0 22px 60px -18px rgba(20,22,32,.13)}.ds-qb-mark{font:italic 700 22px/1 Georgia,serif;color:#ff6a10}.ds-qb-caret{width:2px;height:26px;border-radius:1px;background:#ff6a10;margin-left:-10px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Molten Drop",
+    "overview": "Scalar is a single drop of liquid glass that answers. Everything around it is quiet porcelain by\nday and graphite by night, so the only colour on any screen is the molten glass itself: amber at\nthe top of a stroke, orange through the body, ember where it pools. The glass is real (three.js\ntransmission, refraction, dispersion), and the interface around it borrows macOS Liquid Glass:\nclear capsules and squircles that blur and saturate what passes behind them, lit by a bright rim\non top.\n\nThe site shows instead of telling. Headlines are short declaratives set huge in Funnel Display;\nthe product proves itself through replicas of its own surfaces (the Quick Bar, the Workbench, its\nBode plots) driven by the visitor's scroll. Copy stays to a line per idea.",
+    "keyCharacteristics": [
+      "One colour, used as material: molten glass, never a flat brand fill on large areas.",
+      "utral grounds that follow the system appearance (porcelain #f4f5f7, graphite #0b0c0e).",
+      "quid Glass surfaces: translucent, blurred, rimmed, softly shadowed.",
+      "ge, tight Funnel Display headlines; Funnel Sans for reading; the Mac's own face inside app replicas.",
+      "tion is scroll-authored and physical: things fly, press, grow and settle with a long exponential ease-out."
+    ],
+    "rules": [
+      {
+        "name": "The One Material Rule",
+        "body": "Orange appears as glass, light, a stroke or a caret, never as a large flat fill. A screen without the molten glass on it should be fully neutral.",
+        "section": "colors"
+      },
+      {
+        "name": "The Light Has a Source Rule",
+        "body": "Warm light on the ground only exists where a glass object casts it (the hero glyph, the icons' coloured shadow). No free-floating radial haze behind copy. ",
+        "section": "colors"
+      },
+      {
+        "name": "The One Line Rule",
+        "body": "A section says one thing, in one headline, usually under eight words. If it needs a paragraph, show it instead. ",
+        "section": "typography"
+      },
+      {
+        "name": "The Glass Over Something Rule",
+        "body": "Glass only goes where something passes behind it (scrolling content, the hero scene, other rows). On a flat empty ground use a plain surface instead. ",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** keep porcelain/graphite neutral and let the molten glass be the only colour.",
+      "**Do** set orange text in `accent-text`, never in `molten-orange`.",
+      "**Do** keep headlines to one short line in Funnel Display at 600 with negative tracking.",
+      "**Do** show the product through replicas of its own surfaces, driven by scroll.",
+      "**Do** honour Reduce Motion with a still, unpinned version of every scene.",
+      "**Do** render the brand icon from `brand/render` rather than redrawing it by hand."
+    ],
+    "donts": [
+      "**Don't** add radial colour haze behind copy; light needs a glass source.",
+      "**Don't** use gradient text, eyebrow labels, emoji icons or identical card grids.",
+      "**Don't** nest glass in glass; inner chips use the flat `glass-chip` treatment.",
+      "**Don't** add a second accent hue."
+    ]
+  }
+}

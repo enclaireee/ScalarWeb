@@ -30,9 +30,11 @@ export function siteUrl(): URL {
   return new URL("http://localhost:3000");
 }
 
+/** Short, new-brand line, from the welcome tour's "Symbolic math and engineering, one keystroke away." */
+export const SHORT_TAGLINE = "Math, one keystroke away.";
+
 export const NAV_LINKS = [
-  { href: "/#features", label: "Features" },
-  { href: "/#examples", label: "Examples" },
-  { href: "/#shortcuts", label: "Shortcuts" },
+  { href: "/#math", label: "Math" },
+  { href: "/#workbench", label: "Workbench" },
   { href: "/changelog", label: "Changelog" },
 ] as const;

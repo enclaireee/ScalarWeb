@@ -1,56 +1,43 @@
-import { MiniKeycap } from "@/components/ui/MiniKeycap";
-import { Raised } from "@/components/ui/Raised";
-import { SHORTCUTS } from "@/lib/examples";
+import type { CSSProperties } from "react";
+import { Keycap } from "@/components/ui/Keycap";
 
-/** README.md, "Keyboard Shortcuts". */
+/* README "Keyboard Shortcuts": the ones a first-time user reaches for. */
+const KEYS: { keys: { label: string; span?: number }[]; action: string }[] = [
+  { keys: [{ label: "⌥" }, { label: "Space", span: 2.6 }], action: "Open from any app" },
+  { keys: [{ label: "⌘" }, { label: "↩" }], action: "Workbench" },
+  { keys: [{ label: "⌘" }, { label: "1–3", span: 1.3 }], action: "Run an action" },
+  { keys: [{ label: "⌘" }, { label: "⇧" }, { label: "C" }], action: "Copy as LaTeX" },
+];
+
 export function Shortcuts() {
   return (
-    <section
-      id="shortcuts"
-      aria-labelledby="shortcuts-title"
-      className="scroll-mt-16 px-5 py-24 sm:px-8 sm:py-32"
-    >
-      <header className="mx-auto max-w-[640px] text-center">
-        <p data-reveal className="text-[14px] font-semibold text-accent-text">
-          Shortcuts
-        </p>
-        <h2
-          id="shortcuts-title"
-          data-reveal
-          style={{ "--i": 1 }}
-          className="mt-3 text-[30px] leading-tight font-semibold tracking-[-0.025em] text-ink sm:text-[40px]"
-        >
-          Keep your hands on the keyboard
-        </h2>
-      </header>
-
-      <Raised
-        as="dl"
+    <section aria-labelledby="keys-title" className="px-6 pb-28 sm:pb-40">
+      <h2
+        id="keys-title"
         data-reveal
-        style={{ "--i": 2 }}
-        className="mx-auto mt-12 grid max-w-[920px] overflow-hidden rounded-[20px] md:grid-cols-2"
+        className="text-center text-[clamp(30px,3.6vw,44px)] leading-tight font-semibold tracking-[-0.03em] text-ink"
       >
-        {SHORTCUTS.map((shortcut, index) => (
-          <div
-            key={shortcut.action}
-            className={`flex items-center justify-between gap-4 border-hairline px-5 py-4 sm:px-6 ${
-              index > 0 ? "border-t-[0.5px]" : ""
-            } ${index === 1 ? "md:border-t-0" : ""} ${index % 2 === 1 ? "md:border-l-[0.5px]" : ""}`}
+        Hands stay on the keys.
+      </h2>
+      <ul className="mx-auto mt-12 flex max-w-[1040px] flex-wrap items-start justify-center gap-x-12 gap-y-10 sm:mt-16 sm:gap-x-16">
+        {KEYS.map((item, index) => (
+          <li
+            key={item.action}
+            data-reveal
+            style={{ "--i": index } as CSSProperties}
+            className="flex flex-col items-center gap-4"
           >
-            <dt className="text-[15px] text-ink">
-              {shortcut.action}
-              {shortcut.note ? (
-                <span className="ml-2 text-[12.5px] text-ink-3">{shortcut.note}</span>
-              ) : null}
-            </dt>
-            <dd className="flex shrink-0 items-center gap-1">
-              {shortcut.keys.map((key) => (
-                <MiniKeycap key={key}>{key}</MiniKeycap>
+            <span className="flex gap-2">
+              {item.keys.map((key) => (
+                <Keycap key={key.label} size={18} span={key.span}>
+                  {key.label}
+                </Keycap>
               ))}
-            </dd>
-          </div>
+            </span>
+            <span className="text-[15px] text-ink-2">{item.action}</span>
+          </li>
         ))}
-      </Raised>
+      </ul>
     </section>
   );
 }

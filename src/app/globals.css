@@ -7,32 +7,31 @@
 @theme inline {
   --color-canvas: var(--canvas);
   --color-surface: var(--surface);
-  --color-well: var(--well);
-  --color-hairline: var(--border);
-  --color-accent: var(--accent);
-  --color-accent-text: var(--accent-text);
-  --color-accent-fill: var(--accent-fill);
-  --color-accent-wash: var(--accent-wash);
+  --color-sunken: var(--sunken);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
   --color-ink: var(--ink);
   --color-ink-2: var(--ink-2);
   --color-ink-3: var(--ink-3);
-  --color-quiet: var(--fill-quiet);
-  --color-quiet-hover: var(--fill-quiet-hover);
-  --color-green: var(--green);
+  --color-amber: var(--amber);
   --color-orange: var(--orange);
-  --color-orange-text: var(--orange-text);
-  --color-sapphire: var(--sapphire);
-  --color-indigo: var(--indigo);
-  --color-midnight: var(--midnight);
-  --color-periwinkle: var(--periwinkle);
+  --color-ember: var(--ember);
+  --color-accent-text: var(--accent-text);
+  --color-accent-wash: var(--accent-wash);
+  --color-action: var(--action);
+  --color-action-text: var(--action-text);
 
+  --font-display: var(--font-funnel-display), -apple-system, "SF Pro Display", sans-serif;
   --font-sans:
-    -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", var(--font-inter),
-    "Segoe UI", sans-serif;
+    var(--font-funnel-sans), -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI",
+    sans-serif;
+  /* The Quick Bar and Workbench replicas use the Mac's own face, as the app does. */
+  --font-system:
+    -apple-system, BlinkMacSystemFont, "SF Pro Text", var(--font-funnel-sans), sans-serif;
   --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
 
-  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-pen: cubic-bezier(0.55, 0, 0.3, 1);
+  --ease-glass: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-press: cubic-bezier(0.3, 0, 0.2, 1);
 }
 
 @layer base {
@@ -41,22 +40,30 @@
     color: var(--ink);
     -webkit-text-size-adjust: 100%;
     text-rendering: optimizeLegibility;
-    scroll-padding-top: 5rem;
+    scroll-padding-top: 6rem;
+    scrollbar-color: color-mix(in srgb, var(--ink) 22%, transparent) transparent;
   }
 
   body {
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    caret-color: var(--orange);
   }
 
   ::selection {
-    background: color-mix(in srgb, var(--accent) 24%, transparent);
+    background: color-mix(in srgb, var(--orange) 28%, transparent);
+    color: var(--ink);
   }
 
   :focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
+    outline: 2px solid var(--orange);
+    outline-offset: 3px;
+  }
+
+  a {
+    text-underline-offset: 0.22em;
+    text-decoration-thickness: 1px;
   }
 
   kbd,
@@ -64,225 +71,195 @@
   pre {
     font-family: var(--font-mono);
   }
+
+  p,
+  li,
+  dd {
+    text-wrap: pretty;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
 }
 
 /* ---------------------------------------------------------------------------------------- */
-/* Depth system (ScalarBrand.swift: ScalarAmbientLight, scalarRaised, scalarWell,          */
-/* ScalarAccentGloss, ScalarProminentButtonStyle, ScalarIconTile). All of it is static.     */
+/* Liquid Glass                                                                              */
+/* A translucent body that blurs and saturates what is behind it, a specular rim that is    */
+/* brightest where the light (top left) meets the edge, and a soft, offset shadow.          */
 /* ---------------------------------------------------------------------------------------- */
 
-@utility ambient-light {
+/* Needs a positioned element (relative, absolute or fixed) for its rim. */
+@utility glass {
+  isolation: isolate;
+  background: linear-gradient(to bottom, var(--glass-strong), var(--glass) 46%);
+  -webkit-backdrop-filter: blur(22px) saturate(1.8);
+  backdrop-filter: blur(22px) saturate(1.8);
+  box-shadow:
+    inset 0 1px 0 var(--glass-rim),
+    inset 0 -1px 1px var(--glass-shade),
+    inset 0 0 0 0.5px var(--glass-edge),
+    0 1px 2px var(--shadow-near),
+    0 22px 60px -18px var(--shadow-far);
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: inherit;
+    padding: 1px;
+    pointer-events: none;
+    background: linear-gradient(
+      135deg,
+      var(--glass-rim) 0%,
+      transparent 32%,
+      transparent 68%,
+      var(--glass-rim-low) 100%
+    );
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#000 0 0) content-box exclude,
+      linear-gradient(#000 0 0);
+  }
+}
+
+/* A smaller glass element inside glass (pills, chips): no blur of its own. */
+@utility glass-chip {
+  background: color-mix(in srgb, var(--surface) 55%, transparent);
+  box-shadow:
+    inset 0 1px 0 var(--glass-rim),
+    inset 0 0 0 0.5px var(--line-strong);
+}
+
+/* The warm pool of light the molten glass throws onto the ground. */
+@utility molten-glow {
   background:
-    radial-gradient(ellipse 85% 85% at 32% -8%, var(--ambient), transparent),
-    linear-gradient(to bottom, transparent 45%, var(--floor));
+    radial-gradient(closest-side, var(--glow-core), transparent 70%),
+    radial-gradient(closest-side, var(--glow-edge), transparent);
+  background-size:
+    62% 62%,
+    100% 100%;
+  background-position: center;
+  background-repeat: no-repeat;
 }
 
-@utility raised {
-  background: linear-gradient(to bottom, var(--sheen), transparent 60%), var(--surface);
-  border: 0.5px solid var(--border);
-  box-shadow:
-    inset 0 1px 0 var(--rim),
-    0 1px 2px var(--shadow-contact),
-    0 6px 28px var(--shadow-ambient);
-}
+/* ---------------------------------------------------------------------------------------- */
+/* Buttons                                                                                   */
+/* ---------------------------------------------------------------------------------------- */
 
-@utility raised-low {
-  background: linear-gradient(to bottom, var(--sheen), transparent 60%), var(--surface);
-  border: 0.5px solid var(--border);
-  box-shadow:
-    inset 0 1px 0 var(--rim),
-    0 0.5px 1px var(--shadow-contact),
-    0 2px 12px var(--shadow-ambient-low);
-}
-
-@utility raised-selected {
-  border: 1.5px solid var(--accent);
-  box-shadow:
-    inset 0 1px 0 var(--rim),
-    0 1px 2px var(--shadow-contact),
-    0 6px 28px var(--selected-glow);
-}
-
-@utility well {
-  background: var(--well);
-  box-shadow: inset 0 1px 1.5px var(--well-shadow);
-}
-
-@utility accent-gloss {
-  background:
-    linear-gradient(
-      to bottom,
-      rgba(255, 255, 255, 0.22),
-      rgba(255, 255, 255, 0) 55%,
-      rgba(0, 0, 0, 0.1)
-    ),
-    var(--accent-fill);
-  box-shadow:
-    inset 0 0.75px 0 rgba(255, 255, 255, 0.4),
-    0 2px 8px var(--gloss-glow);
-}
-
-@utility icon-tile {
-  border-radius: 22.57%;
-  background:
-    radial-gradient(circle at 30% 20%, rgba(123, 150, 255, 0.35), transparent 75%),
-    linear-gradient(135deg, var(--sapphire), var(--indigo));
-  box-shadow:
-    inset 0 0.75px 0 rgba(255, 255, 255, 0.32),
-    inset 0 0 0 0.75px rgba(255, 255, 255, 0.05),
-    0 1px 2px rgba(23, 29, 82, 0.25);
-  color: #fff;
-}
-
-/* Glossy primary button: Scalar Blue lit from the top, resting on a soft blue shadow. */
-.gloss-button {
+/* Primary: a graphite capsule (white at night) with a specular top edge. */
+.action-button {
   position: relative;
   isolation: isolate;
-  color: #fff;
-  background-color: var(--accent-fill);
+  color: var(--action-text);
+  background: var(--action);
   box-shadow:
-    inset 0 0.75px 0 rgba(255, 255, 255, 0.38),
-    0 0 0 0.5px var(--gloss-edge),
-    0 0.5px 1px var(--gloss-contact),
-    0 3px 12px var(--gloss-glow);
+    inset 0 1px 0 var(--action-rim),
+    0 1px 2px var(--shadow-near),
+    0 10px 28px -10px var(--shadow-far);
   transition:
-    transform 80ms ease-out,
-    box-shadow 120ms ease-out;
+    transform 160ms var(--ease-glass),
+    box-shadow 200ms var(--ease-glass);
 }
 
-.gloss-button::before,
-.gloss-button::after {
+/* On hover a sliver of molten light rises inside the capsule. */
+.action-button::after {
   content: "";
   position: absolute;
   inset: 0;
   z-index: -1;
   border-radius: inherit;
   pointer-events: none;
-  transition: opacity 120ms ease-out;
-}
-
-/* Resting sheen */
-.gloss-button::before {
-  background: linear-gradient(
-    to bottom,
-    rgba(255, 255, 255, 0.2),
-    rgba(255, 255, 255, 0) 55%,
-    rgba(0, 0, 0, 0.1)
+  background: radial-gradient(
+    120% 140% at 50% 140%,
+    color-mix(in srgb, var(--orange) 70%, transparent),
+    transparent 60%
   );
-}
-
-/* Hover sheen, crossfaded so only opacity animates */
-.gloss-button::after {
   opacity: 0;
-  background: linear-gradient(
-    to bottom,
-    rgba(255, 255, 255, 0.27),
-    rgba(255, 255, 255, 0) 55%,
-    rgba(0, 0, 0, 0.1)
-  );
+  transition: opacity 260ms var(--ease-glass);
 }
 
 @media (hover: hover) {
-  .gloss-button:hover::after {
+  .action-button:hover::after {
     opacity: 1;
   }
-  .gloss-button:hover::before {
-    opacity: 0;
-  }
 }
 
-.gloss-button:active {
-  transform: scale(0.985);
-  box-shadow:
-    inset 0 0.75px 0 rgba(255, 255, 255, 0.14),
-    0 0 0 0.5px var(--gloss-edge),
-    0 0.5px 1px var(--gloss-contact),
-    0 1px 4px var(--gloss-glow);
+.action-button:active {
+  transform: scale(0.97);
 }
 
-.gloss-button:active::before,
-.gloss-button:active::after {
-  opacity: 0;
-}
-
-/* Quiet secondary button: a raised surface that settles when pressed. */
+/* Secondary: clear glass. */
 .quiet-button {
-  background: linear-gradient(to bottom, var(--sheen), transparent 60%), var(--surface);
-  border: 0.5px solid var(--border);
-  box-shadow:
-    inset 0 1px 0 var(--rim),
-    0 0.5px 1px var(--shadow-contact),
-    0 2px 8px var(--shadow-ambient-low);
-  transition:
-    transform 80ms ease-out,
-    box-shadow 120ms ease-out;
+  color: var(--ink);
+  transition: transform 160ms var(--ease-glass);
 }
 
 .quiet-button:active {
-  transform: scale(0.985);
+  transform: scale(0.97);
+}
+
+/* ---------------------------------------------------------------------------------------- */
+/* Keycaps: glass-topped keys with a real side, pressed by the page or the pointer.         */
+/* ---------------------------------------------------------------------------------------- */
+
+.keycap {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  color: var(--key-legend);
+  background: linear-gradient(to bottom, var(--key-top), var(--key-bottom));
+  border-radius: 0.32em;
+  transform: translateY(calc(var(--press, 0) * 0.12em));
   box-shadow:
-    inset 0 1px 0 var(--rim),
-    0 0.5px 1px var(--shadow-contact);
+    inset 0 1px 0 var(--glass-rim),
+    inset 0 0 0 0.5px var(--line),
+    0 calc((1 - var(--press, 0)) * 0.14em + 0.03em) 0 var(--key-side),
+    0 calc((1 - var(--press, 0)) * 0.3em + 0.1em) calc((1 - var(--press, 0)) * 0.5em + 0.2em)
+      var(--shadow-far);
 }
 
 /* ---------------------------------------------------------------------------------------- */
-/* Engineering paper: 20px minor lines, a heavier line every fifth, centred, fading out.    */
+/* Hero stage: pinned for the scroll story only when JavaScript can drive it.               */
 /* ---------------------------------------------------------------------------------------- */
 
-.paper-grid {
-  --line: 1px;
-  background-image:
-    linear-gradient(to right, var(--paper-major) var(--line), transparent var(--line)),
-    linear-gradient(to bottom, var(--paper-major) var(--line), transparent var(--line)),
-    linear-gradient(to right, var(--paper-minor) var(--line), transparent var(--line)),
-    linear-gradient(to bottom, var(--paper-minor) var(--line), transparent var(--line));
-  background-size:
-    100px 100px,
-    100px 100px,
-    20px 20px,
-    20px 20px;
-  background-position: center top;
-  mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.55) 45%, transparent 86%);
+.hero-stage {
+  height: 420svh;
 }
 
-@media (min-resolution: 2dppx) {
-  .paper-grid {
-    --line: 0.5px;
-  }
+.hero-word {
+  font-size: clamp(84px, min(21vw, 36svh), 330px);
+}
+
+html:not(.js) .hero-stage {
+  height: auto;
+}
+
+html:not(.js) .hero-view {
+  position: relative;
 }
 
 /* ---------------------------------------------------------------------------------------- */
-/* Quick Bar replica. Every size is a multiple of --u: 1px at the bar's real 600px width,      */
-/* shrinking with its container on narrow screens. Tailwind spacing utilities follow it.       */
+/* Quick Bar replica. Every size is a multiple of --u: 1px at the bar's real 600px width,   */
+/* shrinking with its container. Tailwind spacing utilities follow it inside the bar.        */
 /* ---------------------------------------------------------------------------------------- */
 
-.quickbar-stage {
+.qb-frame {
   container-type: inline-size;
 }
 
-.quickbar {
+.qb {
   --u: min(1px, calc(100cqi / 600));
   --spacing: var(--u);
+  font-family: var(--font-system);
   font-size: calc(16 * var(--u));
-}
-
-.quickbar-glass {
-  background:
-    radial-gradient(ellipse 70% 120% at 3% 0%, var(--accent-wash), transparent 70%), var(--glass);
-  border: 0.5px solid var(--border);
-  box-shadow:
-    inset 0 1px 0 var(--rim),
-    0 1px 2px var(--shadow-contact),
-    0 24px 60px var(--shadow-ambient);
-  -webkit-backdrop-filter: blur(24px) saturate(1.4);
-  backdrop-filter: blur(24px) saturate(1.4);
-}
-
-.glass-capsule {
-  background: var(--fill-quiet);
-  box-shadow:
-    inset 0 0 0 0.5px var(--border),
-    inset 0 1px 0 var(--rim);
 }
 
 /* "Scalar is a Mac app" only for visitors who aren't on one (set before the first paint). */
@@ -295,153 +272,86 @@
 }
 
 /* ---------------------------------------------------------------------------------------- */
-/* Motion                                                                                   */
+/* Motion                                                                                    */
 /* ---------------------------------------------------------------------------------------- */
 
-/* ƒ stroke-draw (OnboardingAppIcon): fade in, the stem, then the crossbar. Runs once. */
-@keyframes icon-in {
-  from {
-    opacity: 0;
-    transform: scale(0.97);
-  }
-}
-
-@keyframes fade-in {
-  from {
-    opacity: 0;
-  }
-}
-
-/* A 1-unit dash with a 2-unit gap, starting just past the end, hides even the round caps. */
-@keyframes pen {
-  from {
-    stroke-dashoffset: 1.001;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
-.icon-draw {
-  animation: icon-in 350ms ease-out both;
-}
-
-.icon-draw .glyph-stem,
-.icon-draw .glyph-bar {
-  stroke-dasharray: 1 2;
-  stroke-dashoffset: 1.001;
-}
-
-.icon-draw .glyph-stem {
-  animation: pen 800ms var(--ease-pen) 200ms forwards;
-}
-
-.icon-draw .glyph-bar {
-  animation: pen 260ms ease-out 920ms forwards;
-}
-
-/* Section reveals: fade and an 8px rise, staggered by --i. Only once JS can reveal them. */
+/* Quiet arrivals for the few elements that aren't driven by scroll. Visible without JS. */
 .js [data-reveal] {
   transition:
-    opacity 500ms var(--ease-out-soft),
-    transform 500ms var(--ease-out-soft);
-  transition-delay: calc(var(--i, 0) * 50ms);
+    opacity 700ms var(--ease-glass),
+    transform 900ms var(--ease-glass),
+    filter 700ms var(--ease-glass);
+  transition-delay: calc(var(--i, 0) * 70ms);
 }
 
 .js [data-reveal]:not([data-revealed]) {
   opacity: 0;
-  transform: translateY(8px);
+  transform: translateY(18px) scale(0.985);
+  filter: blur(6px);
 }
 
-/* Screenshot frames: a raised surface whose shadow tightens as it settles. Two shadow layers
-   crossfade, so only opacity animates. */
-.screenshot-frame {
-  position: relative;
-  isolation: isolate;
-  background: linear-gradient(to bottom, var(--sheen), transparent 60%), var(--surface);
-  box-shadow:
-    inset 0 1px 0 var(--rim),
-    0 0 0 0.5px var(--border);
+/* Workbench: the caret after an edit, and results that land when a value changes. */
+.wb-caret {
+  display: inline-block;
+  width: 2px;
+  height: 1.15em;
+  margin-left: 1px;
+  vertical-align: -0.2em;
+  border-radius: 1px;
+  background: var(--orange);
+  animation: caret 1.05s steps(1, end) infinite;
 }
 
-.screenshot-frame::before,
-.screenshot-frame::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: inherit;
-  pointer-events: none;
-  transition: opacity 900ms var(--ease-out-soft);
-}
-
-/* Loose, far shadow while tilted back */
-.screenshot-frame::before {
-  opacity: 0;
-  box-shadow: 0 48px 90px -24px var(--shadow-ambient);
-}
-
-/* Tight, settled shadow */
-.screenshot-frame::after {
-  box-shadow:
-    0 1px 2px var(--shadow-contact),
-    0 12px 40px var(--shadow-ambient);
-}
-
-@media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
-  .js .screenshot-frame[data-tilt] {
-    transform-origin: 50% 100%;
-    transition:
-      opacity 700ms var(--ease-out-soft),
-      transform 900ms var(--ease-out-soft);
-    transition-delay: calc(var(--i, 0) * 50ms);
-  }
-
-  .js .screenshot-frame[data-tilt]:not([data-revealed]) {
-    transform: perspective(1200px) rotateX(10deg) translateY(24px);
-  }
-
-  .js .screenshot-frame[data-tilt]:not([data-revealed])::before {
-    opacity: 1;
-  }
-
-  .js .screenshot-frame[data-tilt]:not([data-revealed])::after {
+@keyframes caret {
+  50% {
     opacity: 0;
   }
 }
 
-/* Bode sketch: the curve draws itself in once revealed, then the cutoff appears. */
-.bode-curve {
-  stroke-dasharray: 1 2;
-  stroke-dashoffset: 0;
-  transition: stroke-dashoffset 1200ms cubic-bezier(0.45, 0, 0.25, 1) 600ms;
+.wb-result {
+  animation: land 520ms var(--ease-glass) both;
 }
 
-.bode-fill {
-  transition: opacity 1200ms ease-out 600ms;
+@keyframes land {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+    filter: blur(3px);
+  }
 }
 
-.bode-marker {
-  transition: opacity 300ms ease-out 1600ms;
+/* Without JavaScript, scroll scenes show their finished state at their natural height. */
+html:not(.js) .wb-stage {
+  height: auto;
 }
 
-.js [data-reveal]:not([data-revealed]) .bode-curve {
-  stroke-dashoffset: 1.001;
+html:not(.js) .wb-view {
+  position: relative;
+  height: auto;
+  padding-block: 7rem;
 }
 
-.js [data-reveal]:not([data-revealed]) .bode-fill,
-.js [data-reveal]:not([data-revealed]) .bode-marker {
-  opacity: 0;
+html:not(.js) [data-scrub] {
+  opacity: 1 !important;
+  transform: none !important;
+}
+
+/* The finale icon floats on its own light. */
+@keyframes float {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-10px) rotate(-1.2deg);
+  }
+}
+
+.float {
+  animation: float 7s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .icon-draw,
-  .icon-draw .glyph-stem,
-  .icon-draw .glyph-bar {
-    animation: none;
-    stroke-dashoffset: 0;
-  }
-
   .js [data-reveal] {
     transition: opacity 150ms linear;
     transition-delay: 0ms;
@@ -449,32 +359,29 @@
 
   .js [data-reveal]:not([data-revealed]) {
     transform: none;
+    filter: none;
   }
 
-  .gloss-button,
-  .quiet-button {
+  .float,
+  .wb-caret,
+  .wb-result {
+    animation: none;
+  }
+
+  .action-button,
+  .quiet-button,
+  .keycap {
     transition: none;
   }
 
-  .bode-curve,
-  .js [data-reveal]:not([data-revealed]) .bode-curve {
-    stroke-dashoffset: 0;
-    transition: none;
-  }
-
-  .bode-fill,
-  .bode-marker {
-    transition: opacity 150ms linear;
-  }
-
-  .gloss-button:active,
+  .action-button:active,
   .quiet-button:active {
     transform: none;
   }
 }
 
 /* ---------------------------------------------------------------------------------------- */
-/* KaTeX                                                                                    */
+/* KaTeX                                                                                     */
 /* ---------------------------------------------------------------------------------------- */
 
 .katex {

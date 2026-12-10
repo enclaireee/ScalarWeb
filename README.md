@@ -4,28 +4,39 @@ The website for [Scalar](https://github.com/enclaireee/Scalar), the open-source 
 symbolic math and engineering. It has two jobs: to present the brand, and to get people to
 download the app with as little friction as possible.
 
-- `/`: the home page, with a live Quick Bar replica, the ⌥ Space demo, features, examples,
-  shortcuts and a download band
+- `/`: the home page, told in scroll: a live 3D glass ƒ that flies into the Quick Bar as ⌥ and
+  Space press, a wall of real answers, a Workbench whose Bode plot draws itself and follows an
+  edited value, the facts, the shortcuts and a download close
 - `/download`: the latest release with size and SHA-256, requirements, install steps (including
   the Gatekeeper “Open Anyway” step), checksum verification, updating and building from source
 - `/changelog`: `CHANGELOG.md` from the Scalar repository, rendered with version anchors
 
-Every claim, number, shortcut and colour on the site comes from the Scalar repository. See
-[Content sources](#content-sources).
+Every claim, number and shortcut on the site comes from the Scalar repository. See
+[Content sources](#content-sources). The visual identity (palette, type, the glass ƒ icon) is
+new; it is documented in [DESIGN.md](./DESIGN.md), and [brand/](./brand) holds the icon
+renderer and notes for applying it to the app.
 
 ## Stack
 
 - Next.js 16 (App Router, Cache Components, Turbopack) and React 19, in strict TypeScript.
-  Pages are Server Components. Client code is limited to the interactive islands: the Quick Bar
-  demo, the ⌥ Space keycaps, the example tabs, copy buttons, the nav and the theme toggle.
-- Tailwind CSS v4. The brand tokens live in `src/styles/tokens.css` as CSS variables, and the
-  depth utilities (`raised`, `well`, `accent-gloss`, `icon-tile`, …) are in `src/app/globals.css`.
-- Motion (`motion/react`) through `LazyMotion` and `m`, used for the Quick Bar's height morph
-  and crossfades and the keycaps' press spring. Scroll reveals, the ƒ stroke-draw, the
-  screenshot tilt and the Bode plot are plain CSS.
+  Pages are Server Components. Client code is limited to the scroll scenes (hero, answer rows,
+  Workbench, statement), copy buttons, the nav and the theme toggle.
+- three.js for the hero's glass ƒ (`src/components/hero/glass-scene.ts`): a physical
+  transmission material with dispersion and attenuation, lit by a `RoomEnvironment`, in front of
+  a backdrop shader that paints the page ground, the glass's light and the "Scalar" wordmark, so
+  the glyph refracts the real heading. It is loaded after hydration, paused off screen, and
+  skipped on software WebGL (the rendered icon stands in). Add `?software-gl` to the URL to force
+  it, for headless screenshots.
+- Tailwind CSS v4. The brand tokens live in `src/styles/tokens.css` as CSS variables; the
+  Liquid Glass utilities (`glass`, `glass-chip`), buttons and keycaps are in
+  `src/app/globals.css`.
+- Motion (`motion/react`) through `LazyMotion` and `m`: every scroll scene is driven by
+  `useScroll` progress. Reduce Motion gets a still, unpinned version of each scene, and without
+  JavaScript the scenes show their finished state.
 - KaTeX, rendered on the server with `katex.renderToString` (HTML and MathML output). No math
   is typeset in the browser.
-- `next/font` (Inter), `next/image` and `next/og` (Open Graph images).
+- `next/font` (Funnel Display and Funnel Sans), `next/image` and `next/og` (Open Graph
+  images).
 
 ## Running it
 
@@ -50,7 +61,7 @@ Open http://localhost:3000. Other scripts:
 | `npm run format`       | Prettier, with the Tailwind class sorter          |
 | `npm run format:check` | Check formatting without writing                  |
 
-The build downloads Inter from Google Fonts once (`next/font` then serves it from the site) and
+The build downloads Funnel Display and Funnel Sans from Google Fonts once (`next/font` then serves it from the site) and
 calls the GitHub API, so it needs network access. If GitHub can't be reached, the build still
 succeeds and the site shows its fallback (see below).
 
@@ -121,20 +132,22 @@ SHA-256 are hidden rather than guessed, and the star count is left out of the na
 src/
   app/                 Routes, metadata, sitemap, robots, icons and Open Graph images
   components/
-    brand/             ƒ mark, app icon, ambient light, paper grid
-    quickbar/          Quick Bar replica (server wrapper + client demo)
-    hotkey/            ⌥ Space keycaps
-    features/          Feature rows, screenshot frames, Workbench mock and Bode sketch
-    examples/          “What you can type” tabs
+    brand/             ƒ mark and the rendered app icon
+    hero/              The glass scene (three.js) and the pinned ⌥ Space → Quick Bar story
+    answers/           The wall of typed inputs and their typeset answers
+    workbench/         The Workbench window, its scratchpad and the live Bode plot
     download/          Download card, platform note, install steps
     changelog/         Inline Markdown renderer
-    sections/          Nav, hero, facts, shortcuts, download band, footer
+    sections/          Nav, statement, shortcuts, finale, footer, theme toggle
     motion/            Motion provider, scroll reveals, shared hooks
     math/              Server-rendered KaTeX
-    ui/                Raised, Well, buttons, keycaps, icons, code block, copy button
+    ui/                Buttons, keycaps, icons, code block, copy button
   lib/                 Site facts, examples, shortcuts, GitHub and changelog data, JSON-LD
   styles/tokens.css    Brand tokens (light and dark)
-  assets/              Screenshots from the Scalar repository and the Open Graph fonts
+  assets/              The rendered icons and the Open Graph fonts
+brand/                 Icon renderer (three.js) and its 1024 px renders
+DESIGN.md              The design system: tokens, type, depth, components, rules
+PRODUCT.md             Who the site is for and what it must do
 ```
 
 ## Content sources
@@ -144,8 +157,8 @@ repository, and the source is noted next to each value in `src/lib/`:
 
 - `README.md`: features, “What you can type” examples, shortcuts, install and update steps,
   requirements, the paste tip and the < 15 MB, offline and native claims
-- `docs/brand/README.md` and `ScalarApp/App/ScalarBrand.swift`: colours, depth, the ƒ mark,
-  type and motion
+- `docs/brand/app-icon.svg` (and `ScalarGlyph` in `ScalarApp/App/ScalarBrand.swift`), via
+  `src/lib/glyph.ts`: the ƒ mark's two strokes, which the new glass icon is built from
 - `ScalarApp/Onboarding/`: the tagline, the ⌥ Space and Quick Bar demos and their timing, the
   Bode sketch and the three discipline presets
 - `ScalarApp/Views/QuickModeView.swift` and `ScalarCore/Parser/MathParser.swift`: the Quick Bar layout
@@ -156,11 +169,11 @@ repository, and the source is noted next to each value in `src/lib/`:
   signing and the Gatekeeper “Open Anyway” step
 - `project.yml` and `LICENSE`: macOS 14 deployment target and the MIT License
 
-The screenshots in `src/assets/screenshots` are copies of `docs/images` (the Inspector and
-history images are crops of `workbench-showcase.png`). Some show an older version of the app; see
-[SCREENSHOTS.md](./SCREENSHOTS.md).
+The site no longer uses screenshots: it shows replicas of the app's own surfaces instead. The
+screenshots in the Scalar repository are out of date; see [SCREENSHOTS.md](./SCREENSHOTS.md).
 
 ## Licences
 
-The site's code is part of the Scalar project. Inter (`src/assets/fonts`, used only to draw the
-Open Graph images) is licensed under the SIL Open Font License; see `src/assets/fonts/OFL.txt`.
+The site's code is part of the Scalar project. Funnel Display and Funnel Sans (served by
+`next/font`, and in `src/assets/fonts` to draw the Open Graph images) are licensed under the SIL
+Open Font License; see `src/assets/fonts/OFL.txt`.

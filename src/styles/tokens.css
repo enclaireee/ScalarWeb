@@ -1,124 +1,91 @@
 /*
- * Scalar brand tokens.
- *
- * Every value here comes from `ScalarApp/App/ScalarBrand.swift` and `docs/brand/README.md`
- * in https://github.com/enclaireee/Scalar. Text colours that the app takes from macOS
- * (label, secondaryLabel, tertiaryLabel) are tuned here so they pass WCAG 2.1 AA on the
- * brand canvas and surfaces in both appearances.
+ * Scalar brand tokens: porcelain and graphite under one warm light, with molten glass
+ * (amber → orange → ember) as the only colour. Documented in DESIGN.md. Text colours pass
+ * WCAG 2.1 AA on the canvas and surfaces in both appearances.
  */
 
 :root {
   color-scheme: light;
 
-  /* Neutrals */
-  --canvas: #f9fafc;
+  /* Ground */
+  --canvas: #f4f5f7; /* porcelain */
   --surface: #ffffff;
-  --well: #f3f4f7;
-  --border: rgba(0, 0, 0, 0.09);
+  --sunken: #eceef1;
+  --line: rgba(14, 15, 19, 0.08);
+  --line-strong: rgba(14, 15, 19, 0.14);
 
-  /* Scalar Blue */
-  --accent: #3f5fe0; /* graphics, borders, focus rings */
-  --accent-text: #3f5fe0; /* 5.1:1 on canvas */
-  --accent-fill: #3f5fe0; /* behind white labels: 5.3:1 */
-  --accent-wash: rgba(63, 95, 224, 0.1);
+  /* Ink */
+  --ink: #0e0f13; /* 17.6:1 on canvas */
+  --ink-2: #50545e; /* 7.0:1 */
+  --ink-3: #686d78; /* 4.8:1 */
 
-  /* Depth: light falls from the top left through sapphire glass */
-  --ambient: rgba(123, 150, 255, 0.15); /* periwinkle wash */
-  --floor: rgba(23, 29, 82, 0.03);
-  --sheen: rgba(123, 150, 255, 0.05);
-  --rim: rgba(255, 255, 255, 0.9);
-  --shadow-contact: rgba(23, 29, 82, 0.1);
-  --shadow-ambient: rgba(23, 29, 82, 0.1);
-  --shadow-ambient-low: rgba(23, 29, 82, 0.07);
-  --well-shadow: rgba(23, 29, 82, 0.1);
-  --gloss-edge: rgba(0, 0, 0, 0.12);
-  --gloss-contact: rgba(23, 29, 82, 0.18);
-  --gloss-glow: rgba(63, 95, 224, 0.34);
-  --selected-glow: rgba(63, 95, 224, 0.22);
+  /* Molten glass: graphics only (orange text uses --accent-text) */
+  --amber: #ffc21a;
+  --orange: #ff6a10;
+  --ember: #e8261a;
+  --accent-text: #b93c0a; /* 5.2:1 on canvas */
+  --accent-wash: rgba(255, 106, 16, 0.12);
 
-  /* Text */
-  --ink: #1d1f24;
-  --ink-2: #5a5f6b;
-  --ink-3: #676c7a;
-  --fill-quiet: rgba(0, 0, 0, 0.05);
-  --fill-quiet-hover: rgba(0, 0, 0, 0.08);
+  /* The warm light the glass throws onto the ground */
+  --glow-core: rgba(255, 128, 32, 0.34);
+  --glow-edge: rgba(255, 186, 72, 0.16);
 
-  /* System colours for meaning */
-  --green: #248a3d;
-  --orange: #ff9500;
-  --orange-text: #b35a00;
+  /* Liquid Glass */
+  --glass: rgba(255, 255, 255, 0.58);
+  --glass-strong: rgba(255, 255, 255, 0.78);
+  --glass-rim: rgba(255, 255, 255, 0.96);
+  --glass-rim-low: rgba(255, 255, 255, 0.35);
+  --glass-edge: rgba(14, 15, 19, 0.07);
+  --glass-shade: rgba(14, 15, 19, 0.045);
+  --shadow-near: rgba(20, 22, 32, 0.1);
+  --shadow-far: rgba(20, 22, 32, 0.13);
 
-  /* Quick Bar glass (FloatingPanelController.adaptiveGlassTint at the default intensity) */
-  --glass: rgba(243, 245, 253, 0.72);
+  /* Primary action: graphite capsule */
+  --action: #0e0f13;
+  --action-text: #ffffff;
+  --action-rim: rgba(255, 255, 255, 0.22);
 
-  /* Engineering paper (OnboardingPaper) */
-  --paper-minor: rgba(61, 77, 140, 0.055);
-  --paper-major: rgba(61, 77, 140, 0.1);
-
-  /* Keycaps (OnboardingKeycap) */
-  --key-face-top: #ffffff;
-  --key-face-bottom: #f6f7f9;
-  --key-base: #c7ccdd;
-  --key-edge: rgba(0, 0, 0, 0.1);
-  --key-legend: rgba(0, 0, 0, 0.7);
-  --key-shadow: rgba(23, 29, 82, 0.12);
-  --key-lit-wash: rgba(63, 95, 224, 0.07);
+  /* Keycaps */
+  --key-top: #ffffff;
+  --key-bottom: #eef0f3;
+  --key-side: #cfd3da;
+  --key-legend: #2a2c33;
 }
 
 .dark {
   color-scheme: dark;
 
-  --canvas: #1c1e23;
-  --surface: #272930;
-  --well: #1e2025;
-  --border: rgba(255, 255, 255, 0.09);
+  --canvas: #0b0c0e; /* graphite */
+  --surface: #17181c;
+  --sunken: #111215;
+  --line: rgba(255, 255, 255, 0.08);
+  --line-strong: rgba(255, 255, 255, 0.14);
 
-  --accent: #6c83ff;
-  --accent-text: #7d92ff; /* 5.1:1 on surface */
-  --accent-fill: #4b62e2; /* white on #6C83FF is only 3.3:1 */
-  --accent-wash: rgba(108, 131, 255, 0.14);
+  --ink: #f2f3f5;
+  --ink-2: #a6aab3;
+  --ink-3: #8a8e98;
 
-  --ambient: rgba(62, 86, 186, 0.24); /* sapphire wash */
-  --floor: rgba(23, 29, 82, 0.16);
-  --sheen: rgba(123, 150, 255, 0.07);
-  --rim: rgba(255, 255, 255, 0.1);
-  --shadow-contact: rgba(23, 29, 82, 0.55);
-  --shadow-ambient: rgba(23, 29, 82, 0.4);
-  --shadow-ambient-low: rgba(23, 29, 82, 0.4);
-  --well-shadow: rgba(23, 29, 82, 0.55);
-  --gloss-edge: rgba(0, 0, 0, 0.28);
-  --gloss-contact: rgba(23, 29, 82, 0.55);
-  --gloss-glow: rgba(108, 131, 255, 0.3);
-  --selected-glow: rgba(108, 131, 255, 0.3);
+  --accent-text: #ff8a3d; /* 8.3:1 on canvas */
+  --accent-wash: rgba(255, 106, 16, 0.16);
 
-  --ink: #eceef2;
-  --ink-2: #a4a9b4;
-  --ink-3: #8e93a0;
-  --fill-quiet: rgba(255, 255, 255, 0.06);
-  --fill-quiet-hover: rgba(255, 255, 255, 0.1);
+  --glow-core: rgba(255, 96, 16, 0.3);
+  --glow-edge: rgba(255, 150, 40, 0.1);
 
-  --green: #30d158;
-  --orange: #ff9f0a;
-  --orange-text: #ff9f0a;
+  --glass: rgba(28, 30, 36, 0.5);
+  --glass-strong: rgba(30, 32, 38, 0.72);
+  --glass-rim: rgba(255, 255, 255, 0.2);
+  --glass-rim-low: rgba(255, 255, 255, 0.06);
+  --glass-edge: rgba(255, 255, 255, 0.07);
+  --glass-shade: rgba(0, 0, 0, 0.25);
+  --shadow-near: rgba(0, 0, 0, 0.4);
+  --shadow-far: rgba(0, 0, 0, 0.5);
 
-  --glass: rgba(22, 25, 42, 0.78);
+  --action: #f2f3f5;
+  --action-text: #0e0f13;
+  --action-rim: rgba(255, 255, 255, 0.9);
 
-  --paper-minor: rgba(255, 255, 255, 0.032);
-  --paper-major: rgba(255, 255, 255, 0.06);
-
-  --key-face-top: #3e3e3e;
-  --key-face-bottom: #343434;
-  --key-base: #0e1019;
-  --key-edge: rgba(255, 255, 255, 0.08);
-  --key-legend: rgba(255, 255, 255, 0.85);
-  --key-shadow: rgba(23, 29, 82, 0.5);
-  --key-lit-wash: rgba(108, 131, 255, 0.14);
-}
-
-/* Icon material: fixed in both appearances. Used only through the depth system. */
-:root {
-  --sapphire: #3e56ba;
-  --indigo: #273680;
-  --midnight: #171d52;
-  --periwinkle: #7b96ff;
+  --key-top: #2c2e34;
+  --key-bottom: #222328;
+  --key-side: #08090b;
+  --key-legend: #e6e8ec;
 }
