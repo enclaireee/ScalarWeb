@@ -1,0 +1,81 @@
+import type { Metadata, Viewport } from "next";
+import { Inter } from "next/font/google";
+import { Footer } from "@/components/sections/Footer";
+import { Nav } from "@/components/sections/Nav";
+import { MotionProvider } from "@/components/motion/MotionProvider";
+import { RevealObserver } from "@/components/motion/RevealObserver";
+import { DESCRIPTION, TAGLINE, siteUrl } from "@/lib/site";
+import "./globals.css";
+
+/**
+ * SF Pro can't be self-hosted, so the system stack comes first and Inter is only the fallback
+ * for visitors without it. It isn't preloaded: Macs never download it.
+ */
+const inter = Inter({
+  subsets: ["latin"],
+  variable: "--font-inter",
+  display: "swap",
+  preload: false,
+});
+
+export const metadata: Metadata = {
+  metadataBase: siteUrl(),
+  title: {
+    default: `Scalar · ${TAGLINE}`,
+    template: "%s · Scalar",
+  },
+  description: DESCRIPTION,
+  applicationName: "Scalar",
+  alternates: { canonical: "/" },
+  openGraph: {
+    type: "website",
+    siteName: "Scalar",
+    title: "Scalar",
+    description: TAGLINE,
+    url: "/",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Scalar",
+    description: TAGLINE,
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#F9FAFC" },
+    { media: "(prefers-color-scheme: dark)", color: "#1C1E23" },
+  ],
+};
+
+/**
+ * Runs before the first paint: marks that JS is available (for reveal animations), applies the
+ * saved or system appearance, and notes whether the visitor is on a Mac. No layout shift, no flash.
+ */
+const BOOT_SCRIPT = `(function(){try{var d=document.documentElement;d.classList.add('js');var t=localStorage.getItem('scalar-theme');if(t!=='light'&&t!=='dark')t='system';d.dataset.theme=t;var dark=t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);d.classList.toggle('dark',dark);var n=navigator,p=(n.userAgentData&&n.userAgentData.platform)||n.platform||n.userAgent;d.dataset.platform=/mac/i.test(p)&&!(n.maxTouchPoints>1)?'mac':'other';}catch(e){}})();`;
+
+export default function RootLayout({ children }: LayoutProps<"/">) {
+  return (
+    <html lang="en" className={inter.variable} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: BOOT_SCRIPT }} />
+      </head>
+      <body className="flex min-h-dvh flex-col bg-canvas text-ink">
+        <a
+          href="#main"
+          className="fixed top-3 left-3 z-[60] -translate-y-20 rounded-[8px] bg-surface px-3 py-2 text-[14px] font-medium text-ink shadow-md focus-visible:translate-y-0"
+        >
+          Skip to content
+        </a>
+        <MotionProvider>
+          <Nav />
+          <main id="main" className="flex-1">
+            {children}
+          </main>
+          <Footer />
+        </MotionProvider>
+        <RevealObserver />
+      </body>
+    </html>
+  );
+}
