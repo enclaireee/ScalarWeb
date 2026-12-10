@@ -56,8 +56,11 @@ for `enclaireee/Scalar`; the changelog is `CHANGELOG.md` from the same repositor
 - The rebrand is a replacement visual identity for the website first and then the macOS app:
   minimal, 3D Liquid Glass, native Mac (the user's words: "minimalistic, new 3d liquid glass
   native mac app branding").
-- Voice: short, plain, confident. Show the product working instead of describing it ("don't make
-  it too wordy, show not tell").
+- Voice: short, plain, confident. Show the product working first ("don't make it too wordy, show
+  not tell"), then tell briefly: a plain sentence of explanation is welcome where a visitor would
+  otherwise have to guess (what Scalar is, what each part does, what a fact means). The home page
+  has a short description in the hero, a "What's inside" feature list, a note under each
+  statement line and a questions section.
 
 ## Evidence on Hand
 

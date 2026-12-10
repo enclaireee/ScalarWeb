@@ -1,7 +1,7 @@
 "use client";
 
 import { m, useScroll, useTransform, type MotionValue } from "motion/react";
-import { useRef } from "react";
+import { useRef, type CSSProperties } from "react";
 import { usePrefersReducedMotion } from "@/components/motion/hooks";
 
 export type Answer = { input: string; html: string; secondary?: string };
@@ -32,6 +32,14 @@ export function AnswerRows({ rows }: { rows: Answer[][] }) {
       >
         Type it the way you’d write it.
       </h2>
+      <p
+        data-reveal
+        style={{ "--i": 1 } as CSSProperties}
+        className="mx-auto mt-6 max-w-[52ch] px-6 text-center text-[17px] leading-relaxed text-ink-2 sm:text-[19px]"
+      >
+        No syntax to learn. Algebra, calculus, linear algebra, circuits, transforms and unit
+        conversions, with exact answers first and decimals beside them.
+      </p>
 
       <div className="relative mt-16 flex flex-col gap-4 sm:mt-24 sm:gap-5">
         {rows.map((row, index) => (

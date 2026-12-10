@@ -4,6 +4,7 @@ import { Footer } from "@/components/sections/Footer";
 import { Nav } from "@/components/sections/Nav";
 import { MotionProvider } from "@/components/motion/MotionProvider";
 import { RevealObserver } from "@/components/motion/RevealObserver";
+import { SmoothScroll } from "@/components/motion/SmoothScroll";
 import { DESCRIPTION, TAGLINE, siteUrl } from "@/lib/site";
 import "./globals.css";
 
@@ -77,6 +78,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <Footer />
         </MotionProvider>
         <RevealObserver />
+        <SmoothScroll />
       </body>
     </html>
   );

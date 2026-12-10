@@ -6,7 +6,8 @@ download the app with as little friction as possible.
 
 - `/`: the home page, told in scroll: a live 3D glass ƒ that flies into the Quick Bar as ⌥ and
   Space press, a wall of real answers, a Workbench whose Bode plot draws itself and follows an
-  edited value, the facts, the shortcuts and a download close
+  edited value, what's inside the app, the facts, the shortcuts, common questions and a download
+  close
 - `/download`: the latest release with size and SHA-256, requirements, install steps (including
   the Gatekeeper “Open Anyway” step), checksum verification, updating and building from source
 - `/changelog`: `CHANGELOG.md` from the Scalar repository, rendered with version anchors
@@ -31,7 +32,9 @@ renderer and notes for applying it to the app.
   Liquid Glass utilities (`glass`, `glass-chip`), buttons and keycaps are in
   `src/app/globals.css`.
 - Motion (`motion/react`) through `LazyMotion` and `m`: every scroll scene is driven by
-  `useScroll` progress. Reduce Motion gets a still, unpinned version of each scene, and without
+  `useScroll` progress. Lenis (`src/components/motion/SmoothScroll.tsx`) glides wheel scrolling
+  on Motion's frame loop, so the scenes move continuously instead of in wheel-notch steps; touch
+  scrolling stays native and Reduce Motion turns it off. Reduce Motion gets a still, unpinned version of each scene, and without
   JavaScript the scenes show their finished state.
 - KaTeX, rendered on the server with `katex.renderToString` (HTML and MathML output). No math
   is typeset in the browser.

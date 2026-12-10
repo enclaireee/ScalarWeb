@@ -103,7 +103,8 @@ on top.
 
 The site shows instead of telling. Headlines are short declaratives set huge in Funnel Display;
 the product proves itself through replicas of its own surfaces (the Quick Bar, the Workbench, its
-Bode plots) driven by the visitor's scroll. Copy stays to a line per idea.
+Bode plots) driven by the visitor's scroll. Each demo is followed by a short, plain explanation
+in Funnel Sans: a sentence or two per idea, never a wall of text.
 
 **Key Characteristics:**
 

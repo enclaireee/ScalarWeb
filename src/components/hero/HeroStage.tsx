@@ -12,6 +12,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { AppIcon } from "@/components/brand/AppIcon";
 import { ScalarMark } from "@/components/brand/ScalarMark";
 import { usePageVisible, usePrefersReducedMotion } from "@/components/motion/hooks";
+import { glideTo } from "@/components/motion/SmoothScroll";
 import { ButtonLink } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { Keycap } from "@/components/ui/Keycap";
@@ -31,6 +32,10 @@ type HeroStageProps = {
   meta: string;
   example: StageExample;
 };
+
+/** What Scalar is, in a line, for visitors who arrive without context. */
+const DESCRIPTION_LINE =
+  "A free, open-source math bar for your Mac. Algebra, calculus and circuits, answered exactly as you type.";
 
 /* Scroll choreography, as fractions of the stage's scroll distance. */
 const T = {
@@ -327,7 +332,7 @@ function ScrollStage({ downloadHref, meta, example }: HeroStageProps) {
       event.preventDefault();
       const top = stage.getBoundingClientRect().top + window.scrollY;
       const distance = stage.offsetHeight - window.innerHeight;
-      window.scrollTo({ top: top + distance * 0.82, behavior: "smooth" });
+      glideTo(top + distance * 0.82);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -381,6 +386,9 @@ function ScrollStage({ downloadHref, meta, example }: HeroStageProps) {
             <p className="font-display text-[clamp(20px,2.3vw,28px)] leading-tight font-medium tracking-[-0.02em] text-ink">
               Math, one keystroke away.
             </p>
+            <p className="mt-2.5 max-w-[46ch] text-[15px] leading-snug text-ink-2 sm:text-[16px]">
+              {DESCRIPTION_LINE}
+            </p>
             <div className="mt-6 flex flex-col items-center gap-3 sm:flex-row">
               <ButtonLink href={downloadHref} size="large">
                 <Icon name="download" size={18} strokeWidth={2} />
@@ -394,7 +402,7 @@ function ScrollStage({ downloadHref, meta, example }: HeroStageProps) {
         <m.p
           aria-hidden="true"
           style={{ opacity: hintOpacity }}
-          className="absolute inset-x-0 bottom-6 hidden items-center justify-center gap-2 text-[13px] text-ink-3 sm:flex"
+          className="absolute inset-x-0 bottom-6 hidden items-center justify-center gap-2 text-[13px] text-ink-3 sm:flex [@media(max-height:780px)]:hidden!"
         >
           Scroll, or press
           <Keycap size={11}>⌥</Keycap>
@@ -599,6 +607,9 @@ function StillStage({ downloadHref, meta, example }: HeroStageProps) {
       </h1>
       <p className="mt-6 font-display text-[clamp(20px,2.3vw,28px)] font-medium tracking-[-0.02em] text-ink">
         Math, one keystroke away.
+      </p>
+      <p className="mx-auto mt-3 max-w-[46ch] text-[16px] leading-snug text-ink-2">
+        {DESCRIPTION_LINE}
       </p>
       <div className="mt-7 flex justify-center">
         <ButtonLink href={downloadHref} size="large">
