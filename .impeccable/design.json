@@ -92,8 +92,8 @@
     },
     "typographyMeta": {
       "display": {
-        "displayName": "Wordmark",
-        "purpose": "The hero wordmark, refracted by the glass glyph."
+        "displayName": "Promise",
+        "purpose": "The hero's one line, set bottom left under the glass glyph."
       },
       "headline": {
         "displayName": "Headline",

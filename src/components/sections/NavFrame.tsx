@@ -7,7 +7,7 @@ import { ButtonLink } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { formatCount } from "@/lib/format";
 import { NAV_LINKS, REPO_URL } from "@/lib/site";
-import { ThemeToggle } from "./ThemeToggle";
+import { ThemeSwitch, ThemeToggle } from "./ThemeToggle";
 
 type NavFrameProps = {
   stars: number | null;
@@ -107,6 +107,7 @@ export function NavFrame({ stars }: NavFrameProps) {
                 </span>
               ) : null}
             </a>
+            <ThemeSwitch />
             <ButtonLink href="/download" size="small" className="h-9 px-4">
               Download
             </ButtonLink>

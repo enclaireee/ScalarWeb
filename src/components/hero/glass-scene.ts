@@ -1,8 +1,10 @@
 /*
  * The hero's live 3D scene: the molten glass ƒ (brand/render/glyph.mjs, same geometry and
- * material) in front of a backdrop that paints the page's own ground, the warm light the glass
- * throws, and the "Scalar" wordmark. Because the backdrop is part of the scene, the glass
- * genuinely refracts the wordmark and the light behind it.
+ * material) standing at the origin of a sheet of engineering paper. The backdrop paints the
+ * page's own ground, the paper's grid and axes, and the warm light the glass throws; because
+ * it is part of the scene, the glass genuinely refracts the grid behind it. The key light casts
+ * the glyph's own shadow onto the paper in molten orange: the coloured light that passes
+ * through orange glass.
  *
  * Imperative and framework-free; HeroStage drives it with setPose() from the scroll position.
  * Loaded on demand, after the page is interactive.
@@ -15,7 +17,6 @@ import {
   CurvePath,
   DirectionalLight,
   Group,
-  LinearFilter,
   Mesh,
   MeshPhysicalMaterial,
   NeutralToneMapping,
@@ -24,11 +25,13 @@ import {
   PMREMGenerator,
   Scene,
   ShaderMaterial,
+  ShadowMaterial,
   SphereGeometry,
   SRGBColorSpace,
   TubeGeometry,
   Vector2,
   Vector3,
+  VSMShadowMap,
   WebGLRenderer,
 } from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
@@ -37,19 +40,16 @@ export type Theme = {
   dark: boolean;
   /** The page's canvas colour, e.g. #f4f5f7. */
   ground: string;
-  /** Wordmark colour. */
+  /** Ink colour, for the paper's lines. */
   ink: string;
 };
 
-export type Wordmark = {
-  text: string;
-  /** CSS font shorthand, resolved from the DOM heading so both match. */
-  font: string;
-  /** Left edge and alphabetic baseline of the text, in CSS px from the canvas's top left. */
-  x: number;
-  baseline: number;
-  letterSpacing: string;
-};
+/**
+ * Engineering paper, matched line for line by `.hero-paper` in globals.css (the stand-in
+ * before the scene paints and without WebGL): 24 px squares, a heavier line every fifth, and
+ * axes through the origin, fading out in an ellipse around it.
+ */
+export const PAPER = { cell: 24, every: 5, minor: 0.045, major: 0.095, axis: 0.15 };
 
 export type Pose = {
   /** Centre of the glyph, CSS px from the canvas's top left. */
@@ -59,8 +59,8 @@ export type Pose = {
   height: number;
   /** Extra turn around the vertical axis, radians. */
   spin: number;
-  /** 0–1: the wordmark's opacity. */
-  wordmark: number;
+  /** 0–1: the paper's opacity. */
+  paper: number;
   /** The warm light pool: centre and radius in CSS px, strength 0–1. */
   glowX: number;
   glowY: number;
@@ -154,18 +154,46 @@ uniform vec2 uRes;
 uniform vec2 uGlowPos;
 uniform float uGlowRadius;
 uniform float uGlow;
-uniform sampler2D uText;
-uniform float uTextAlpha;
+uniform vec2 uOrigin;
+uniform float uDpr;
+uniform float uPaper;
+uniform float uCell;
+uniform float uEvery;
+uniform vec3 uLines;
 varying vec2 vUv;
+
+// Coverage of a 1 CSS px line repeating every cell (device px), starting at the origin.
+float line(float p, float cell) {
+  return 1.0 - smoothstep(uDpr, uDpr + 1.0, mod(p, cell));
+}
+
+// The single line through the origin.
+float axisLine(float p) {
+  return step(0.0, p) * (1.0 - smoothstep(uDpr, uDpr + 1.0, p));
+}
+
+// Mixing happens in display space, as CSS's color-mix does, so the scene's paper and glow match
+// the DOM stand-in in both themes (in linear light, 4.5% ink on graphite reads as a bold grid).
+vec3 toDisplay(vec3 c) { return pow(c, vec3(1.0 / 2.2)); }
+vec3 toLinear(vec3 c) { return pow(c, vec3(2.2)); }
+
 void main() {
   vec2 px = vUv * uRes;
   vec2 d = (px - uGlowPos) / vec2(uGlowRadius * 0.9, uGlowRadius * 0.7);
   float r = length(d);
-  vec3 color = uGround;
-  color = mix(color, uEdge, uEdgeAlpha * uGlow * (1.0 - smoothstep(0.0, 1.0, r * 0.62)));
-  color = mix(color, uCore, uCoreAlpha * uGlow * (1.0 - smoothstep(0.0, 1.0, r * 1.15)));
-  float text = texture2D(uText, vUv).a * uTextAlpha;
-  color = mix(color, uInk, text);
+  vec3 color = toDisplay(uGround);
+  color = mix(color, toDisplay(uEdge), uEdgeAlpha * uGlow * (1.0 - smoothstep(0.0, 1.0, r * 0.62)));
+  color = mix(color, toDisplay(uCore), uCoreAlpha * uGlow * (1.0 - smoothstep(0.0, 1.0, r * 1.15)));
+  // The paper: y runs down, as in CSS, so the lines meet the DOM stand-in exactly.
+  vec2 p = vec2(px.x, uRes.y - px.y) - uOrigin;
+  float cell = uCell * uDpr;
+  float minor = max(line(p.x, cell), line(p.y, cell));
+  float major = max(line(p.x, cell * uEvery), line(p.y, cell * uEvery));
+  float axis = max(axisLine(p.x), axisLine(p.y));
+  float ink = 1.0 - (1.0 - minor * uLines.x) * (1.0 - major * uLines.y) * (1.0 - axis * uLines.z);
+  vec2 q = p / (uRes * vec2(0.5, 0.55));
+  float fade = 1.0 - smoothstep(0.25, 1.0, length(q));
+  color = toLinear(mix(color, toDisplay(uInk), ink * fade * uPaper));
   gl_FragColor = vec4(color, 1.0);
   #include <colorspace_fragment>
 }`;
@@ -177,8 +205,9 @@ export class GlassScene {
   private glyph = new Group();
   private materials: MeshPhysicalMaterial[] = [];
   private backdrop: ShaderMaterial;
-  private textCanvas = document.createElement("canvas");
-  private textTexture: CanvasTexture;
+  private cast: ShadowMaterial;
+  private castPlane: Mesh;
+  private key: DirectionalLight;
   private width = 1;
   private height = 1;
   private dpr = 1;
@@ -187,7 +216,7 @@ export class GlassScene {
     y: 0,
     height: 0,
     spin: 0,
-    wordmark: 1,
+    paper: 1,
     glowX: 0,
     glowY: 0,
     glowRadius: 1,
@@ -199,8 +228,6 @@ export class GlassScene {
   private running = false;
   private still = false;
   private start = performance.now();
-  private wordmark: Wordmark | null = null;
-  private theme: Theme | null = null;
   private lost = false;
   /** When the first frame was drawn: the glass then rises into place once. */
   private introStart = 0;
@@ -217,6 +244,8 @@ export class GlassScene {
     this.renderer.toneMapping = NeutralToneMapping;
     this.renderer.outputColorSpace = SRGBColorSpace;
     this.renderer.transmissionResolutionScale = 0.6;
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = VSMShadowMap;
 
     canvas.addEventListener("webglcontextlost", (event) => {
       event.preventDefault();
@@ -229,10 +258,7 @@ export class GlassScene {
     this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
     pmrem.dispose();
 
-    // Backdrop: the ground, the light pool and the wordmark, as one opaque full-screen quad.
-    this.textTexture = new CanvasTexture(this.textCanvas);
-    this.textTexture.minFilter = LinearFilter;
-    this.textTexture.generateMipmaps = false;
+    // Backdrop: the ground, the paper and the light pool, as one opaque full-screen quad.
     this.backdrop = new ShaderMaterial({
       vertexShader: BACKDROP_VERTEX,
       fragmentShader: BACKDROP_FRAGMENT,
@@ -248,8 +274,12 @@ export class GlassScene {
         uGlowPos: { value: new Vector2() },
         uGlowRadius: { value: 1 },
         uGlow: { value: 1 },
-        uText: { value: this.textTexture },
-        uTextAlpha: { value: 1 },
+        uOrigin: { value: new Vector2() },
+        uDpr: { value: 1 },
+        uPaper: { value: 1 },
+        uCell: { value: PAPER.cell },
+        uEvery: { value: PAPER.every },
+        uLines: { value: new Vector3(PAPER.minor, PAPER.major, PAPER.axis) },
       },
     });
     const quad = new Mesh(new PlaneGeometry(2, 2), this.backdrop);
@@ -277,19 +307,31 @@ export class GlassScene {
     bar.rotation.z = Math.PI / 2;
     bar.position.copy(P(515, 472, 6));
     this.glyph.add(stem, top, tail, bar);
+    for (const mesh of [stem, top, tail, bar]) mesh.castShadow = true;
     this.scene.add(this.glyph);
 
-    const key = new DirectionalLight("#ffffff", 2.4);
-    key.position.set(-600, 900, 1400);
+    // The key light, from the top left, follows the glyph so its shadow camera stays tight.
+    this.key = new DirectionalLight("#ffffff", 2.4);
+    this.key.castShadow = true;
+    this.key.shadow.mapSize.set(1024, 1024);
+    this.key.shadow.radius = 22;
+    this.key.shadow.blurSamples = 24;
+    this.key.shadow.bias = -0.0005;
     const fill = new DirectionalLight("#ffffff", 0.8);
     fill.position.set(800, -400, 600);
-    this.scene.add(key, fill);
+    this.scene.add(this.key, this.key.target, fill);
+
+    // The paper behind the glyph receives its shadow as molten light ("castLight" in the brand).
+    this.cast = new ShadowMaterial({ color: ORANGE, opacity: 0.3, depthWrite: false });
+    this.castPlane = new Mesh(new PlaneGeometry(1, 1), this.cast);
+    this.castPlane.receiveShadow = true;
+    this.castPlane.renderOrder = 0;
+    this.scene.add(this.castPlane);
 
     this.camera.position.set(0, 0, DISTANCE);
   }
 
   setTheme(theme: Theme) {
-    this.theme = theme;
     const u = this.backdrop.uniforms;
     (u.uGround.value as Color).set(theme.ground);
     (u.uInk.value as Color).set(theme.ink);
@@ -298,18 +340,18 @@ export class GlassScene {
     u.uCoreAlpha.value = theme.dark ? 0.3 : 0.32;
     u.uEdgeAlpha.value = theme.dark ? 0.12 : 0.16;
     for (const material of this.materials) {
-      material.transmission = theme.dark ? 1 : 0.5;
-      material.emissiveIntensity = theme.dark ? 0.34 : 0.12;
+      material.transmission = theme.dark ? 0.72 : 0.5;
+      material.emissiveIntensity = theme.dark ? 0.46 : 0.12;
       material.envMapIntensity = theme.dark ? 1.5 : 1.2;
     }
+    this.cast.opacity = theme.dark ? 0.26 : 0.18;
     this.renderer.toneMappingExposure = theme.dark ? 1 : 0.92;
-    this.drawWordmark();
     this.requestRender();
   }
 
-  setWordmark(wordmark: Wordmark | null) {
-    this.wordmark = wordmark;
-    this.drawWordmark();
+  /** Where the paper's axes cross, in CSS px from the canvas's top left. */
+  setOrigin(x: number, y: number) {
+    (this.backdrop.uniforms.uOrigin.value as Vector2).set(x * this.dpr, y * this.dpr);
     this.requestRender();
   }
 
@@ -322,7 +364,7 @@ export class GlassScene {
     this.camera.aspect = this.width / this.height;
     this.camera.updateProjectionMatrix();
     (this.backdrop.uniforms.uRes.value as Vector2).set(this.width * dpr, this.height * dpr);
-    this.drawWordmark();
+    this.backdrop.uniforms.uDpr.value = dpr;
     this.applyPose();
     this.requestRender();
   }
@@ -368,7 +410,7 @@ export class GlassScene {
     });
     for (const material of this.materials) material.dispose();
     this.backdrop.dispose();
-    this.textTexture.dispose();
+    this.cast.dispose();
     this.renderer.dispose();
   }
 
@@ -376,45 +418,9 @@ export class GlassScene {
     if (!this.running && !this.lost) this.render();
   }
 
-  private drawWordmark() {
-    const canvas = this.textCanvas;
-    const w = Math.round(this.width * this.dpr);
-    const h = Math.round(this.height * this.dpr);
-    if (canvas.width !== w || canvas.height !== h) {
-      canvas.width = w;
-      canvas.height = h;
-      // GPU storage is fixed at first upload: a new size needs a fresh allocation.
-      this.textTexture.dispose();
-    }
-    const g = canvas.getContext("2d")!;
-    g.clearRect(0, 0, w, h);
-    if (this.wordmark && this.theme) {
-      g.save();
-      g.scale(this.dpr, this.dpr);
-      g.font = this.wordmark.font;
-      g.textBaseline = "alphabetic";
-      g.fillStyle = "#fff";
-      const spaced = g as CanvasRenderingContext2D & { letterSpacing?: string };
-      if ("letterSpacing" in spaced) {
-        spaced.letterSpacing = this.wordmark.letterSpacing;
-        g.fillText(this.wordmark.text, this.wordmark.x, this.wordmark.baseline);
-      } else {
-        // Older canvases have no letterSpacing: place each letter by the DOM's own advances.
-        const tracking = parseFloat(this.wordmark.letterSpacing) || 0;
-        let x = this.wordmark.x;
-        for (const letter of this.wordmark.text) {
-          g.fillText(letter, x, this.wordmark.baseline);
-          x += g.measureText(letter).width + tracking;
-        }
-      }
-      g.restore();
-    }
-    this.textTexture.needsUpdate = true;
-  }
-
   private applyPose() {
     const unitsPerPx = (2 * DISTANCE * Math.tan(((FOV / 2) * Math.PI) / 180)) / this.height;
-    const { x, y, height, wordmark, glow, glowX, glowY, glowRadius } = this.pose;
+    const { x, y, height, paper, glow, glowX, glowY, glowRadius } = this.pose;
     this.glyph.visible = height > 0.5;
     this.glyph.position.set(
       (x - this.width / 2) * unitsPerPx,
@@ -426,7 +432,30 @@ export class GlassScene {
     (u.uGlowPos.value as Vector2).set(glowX * this.dpr, (this.height - glowY) * this.dpr);
     u.uGlowRadius.value = Math.max(1, glowRadius * this.dpr);
     u.uGlow.value = glow;
-    u.uTextAlpha.value = wordmark;
+    u.uPaper.value = paper;
+  }
+
+  /**
+   * Keeps the paper a fixed distance behind the glyph (in glyph units, so the shadow's offset
+   * scales with it) and aims the key light at it.
+   */
+  private placeLight() {
+    const scale = this.glyph.scale.x;
+    const g = this.glyph.position;
+    const unitsPerPx = (2 * DISTANCE * Math.tan(((FOV / 2) * Math.PI) / 180)) / this.height;
+    this.castPlane.position.set(g.x, g.y, g.z - 120 * scale);
+    this.castPlane.scale.set(this.width * unitsPerPx * 1.2, this.height * unitsPerPx * 1.2, 1);
+    this.key.target.position.copy(g);
+    this.key.position.set(g.x - 420, g.y + 620, g.z + 1600);
+    const reach = GLYPH_HEIGHT * scale * 0.85;
+    const camera = this.key.shadow.camera;
+    camera.left = -reach;
+    camera.right = reach;
+    camera.top = reach;
+    camera.bottom = -reach;
+    camera.near = 1;
+    camera.far = 4000;
+    camera.updateProjectionMatrix();
   }
 
   private render() {
@@ -440,6 +469,7 @@ export class GlassScene {
     this.applyPose();
     this.glyph.scale.multiplyScalar(0.72 + 0.28 * settle);
     this.glyph.position.y -= (1 - settle) * 120 * this.glyph.scale.x;
+    this.placeLight();
     // Ease the lean toward the pointer so the glass feels heavy.
     const target = this.still ? new Vector2() : this.pointer;
     this.tilt.lerp(target, 0.06);

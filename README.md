@@ -21,12 +21,17 @@ renderer and notes for applying it to the app.
 
 - Next.js 16 (App Router, Cache Components, Turbopack) and React 19, in strict TypeScript.
   Pages are Server Components. Client code is limited to the scroll scenes (hero, answer rows,
-  Workbench, statement), copy buttons, the nav and the theme toggle.
+  Workbench, statement), copy buttons, the nav and the theme controls (a light/dark switch in the
+  header that reveals the new appearance with a View Transition, and System/Light/Dark in the
+  phone menu).
 - three.js for the hero's glass ƒ (`src/components/hero/glass-scene.ts`): a physical
   transmission material with dispersion and attenuation, lit by a `RoomEnvironment`, in front of
-  a backdrop shader that paints the page ground, the glass's light and the "Scalar" wordmark, so
-  the glyph refracts the real heading. It is loaded after hydration, paused off screen, and
-  skipped on software WebGL (the rendered icon stands in). Add `?software-gl` to the URL to force
+  a backdrop shader that paints the page ground, the glass's light and the engineering paper it
+  stands on (24px squares, a heavier line every fifth, axes through the glyph), so the glyph
+  refracts the grid, and casts its own soft orange shadow onto it. CSS draws the same paper
+  (`.hero-paper`) until the scene paints. It is loaded after hydration, paused off screen, and
+  skipped on software WebGL (the rendered glyph, `src/assets/brand/scalar-glyph-3d.png`, stands
+  in). Add `?software-gl` to the URL to force
   it, for headless screenshots.
 - Tailwind CSS v4. The brand tokens live in `src/styles/tokens.css` as CSS variables; the
   Liquid Glass utilities (`glass`, `glass-chip`), buttons and keycaps are in

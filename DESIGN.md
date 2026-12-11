@@ -20,10 +20,10 @@ colors:
 typography:
   display:
     fontFamily: "Funnel Display, -apple-system, SF Pro Display, sans-serif"
-    fontSize: "clamp(84px, min(21vw, 36svh), 330px)"
+    fontSize: "clamp(40px, 5.2vw, 80px)"
     fontWeight: 600
-    lineHeight: 1
-    letterSpacing: "-0.045em"
+    lineHeight: 0.95
+    letterSpacing: "-0.042em"
   headline:
     fontFamily: "Funnel Display, -apple-system, SF Pro Display, sans-serif"
     fontSize: "clamp(44px, 7vw, 96px)"
@@ -162,8 +162,8 @@ like the glass glyph itself: smooth, heavy, poured. Funnel Sans keeps body copy 
 
 ### Hierarchy
 
-- **Display** (600, clamp(84px, min(21vw, 36svh), 330px), 1, -0.045em): the "Scalar" wordmark in
-  the hero, painted again inside the glass scene so the glyph refracts it.
+- **Display** (600, clamp(40px, 5.2vw, 80px), 0.95, -0.042em): the hero's promise, "Math, one
+  keystroke away.", set on two lines bottom left under the glyph.
 - **Headline** (600, clamp(44px, 7vw, 96px), 0.98, -0.04em): one per section ("Type it the way
   you'd write it."). The statement list goes larger (up to 156px, -0.05em).
 - **Title** (600, clamp(30px, 3.6vw, 44px), 1.1, -0.03em): sub-sections on /download, the keys
@@ -235,7 +235,20 @@ sharp corners, no side-stripe borders. Dividers are 1px hairlines in `line`.
 
 A floating glass capsule centred 16px from the top (max 780px). Scrolling down past 480px it
 tucks to a 300px capsule holding just the mark and Download; links return on scroll up. On phones
-the links move into a glass sheet with the theme switch.
+the links move into a glass sheet with the System/Light/Dark control. A sun/moon switch sits
+beside Download at every width (the moon by day, the sun by night): the new appearance spreads
+from it as a circle (a View Transition on the root, 620ms, ease-glass), instantly with Reduce
+Motion.
+
+### Hero
+
+The glass ƒ alone, centred in the room between the nav and the caption row, standing at the origin
+of faint engineering paper (24px squares, a heavier line every fifth, the two axes through the
+glyph, fading out in an ellipse). The glass refracts the paper and casts a soft orange shadow on
+it; that is the only warm light on the ground. The caption row sits on the 1180px grid at the
+bottom: the promise bottom left; the description, Download, "Try it ⌥ Space" (jumps to the Quick
+Bar demo) and the release line bottom right. Phones stack the caption under the glyph. No
+wordmark (the nav carries the name) and no haze.
 
 ### Quick Bar (signature)
 

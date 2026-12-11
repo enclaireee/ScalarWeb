@@ -8,8 +8,9 @@ import {
   useScroll,
   useTransform,
 } from "motion/react";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { AppIcon } from "@/components/brand/AppIcon";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type Ref } from "react";
+import Image from "next/image";
+import glyphImage from "@/assets/brand/scalar-glyph-3d.png";
 import { ScalarMark } from "@/components/brand/ScalarMark";
 import { usePageVisible, usePrefersReducedMotion } from "@/components/motion/hooks";
 import { glideTo } from "@/components/motion/SmoothScroll";
@@ -66,28 +67,48 @@ const BAR = { width: 600, row: 62, radius: 24, slot: { x: 32, y: 31 }, glyph: 20
 type Layout = {
   width: number;
   height: number;
-  /** Hero glyph: centre and height. */
+  /** Hero glyph: centre (also the paper's origin) and height. */
   hero: { x: number; y: number; height: number };
   /** Quick Bar frame's top left and its unit. */
   bar: { x: number; y: number; u: number; width: number };
 };
 
-function measureLayout(stage: HTMLElement, frame: HTMLElement): Layout {
+/** Clearance under the floating nav, in px. */
+const NAV_CLEARANCE = 84;
+
+/**
+ * The glyph stands centred in the room between the nav and the caption row, as large as that
+ * room allows. The caption's offsetTop ignores the scroll transform on the copy.
+ */
+function measureLayout(stage: HTMLElement, frame: HTMLElement, caption: HTMLElement): Layout {
   const box = stage.getBoundingClientRect();
   const f = frame.getBoundingClientRect();
   const width = box.width;
   const height = box.height;
   const u = Math.min(1, f.width / BAR.width);
+  const floor = caption.offsetTop - Math.min(28, height * 0.03);
+  const room = Math.max(180, floor - NAV_CLEARANCE);
   return {
     width,
     height,
-    hero: { x: width / 2, y: height * 0.42, height: Math.min(height * 0.5, width * 0.66, 540) },
+    hero: {
+      x: width / 2,
+      y: Math.round(NAV_CLEARANCE + room / 2),
+      height: Math.round(Math.min(room * 0.92, width * 1.05, 660)),
+    },
     bar: { x: f.left - box.left, y: f.top - box.top, u, width: f.width },
   };
 }
 
+/** Hands the layout to CSS: the paper's origin and the still glyph's size follow it. */
+function shareLayout(view: HTMLElement, layout: Layout) {
+  view.style.setProperty("--ox", `${layout.hero.x}px`);
+  view.style.setProperty("--oy", `${layout.hero.y}px`);
+  view.style.setProperty("--gh", `${layout.hero.height}px`);
+}
+
 /**
- * The opening of the page. A live glass ƒ floats in front of the wordmark and bends it; scrolling
+ * The opening of the page. A live glass ƒ stands on engineering paper, bending it; scrolling
  * flies the ƒ into the Quick Bar while ⌥ Space is pressed, the bar grows out of it, the visitor's
  * scroll types an equation and the answer appears. Pressing ⌥ Space on the page jumps there.
  */
@@ -101,7 +122,7 @@ function ScrollStage({ downloadHref, meta, example }: HeroStageProps) {
   const stageRef = useRef<HTMLElement>(null);
   const viewRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const wordRef = useRef<HTMLHeadingElement>(null);
+  const captionRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<GlassScene | null>(null);
@@ -123,7 +144,6 @@ function ScrollStage({ downloadHref, meta, example }: HeroStageProps) {
   const copyY = useTransform(p, [0, 0.12], [0, -70]);
   const copyBlur = useTransform(p, [...T.copyOut], [0, 12]);
   const copyFilter = useMotionTemplate`blur(${copyBlur}px)`;
-  const hintOpacity = useTransform(p, [0, 0.03], [1, 0]);
   const keysOpacity = useTransform(
     p,
     [T.keysIn[0], T.keysIn[1], T.keysOut[0], T.keysOut[1]],
@@ -177,7 +197,7 @@ function ScrollStage({ downloadHref, meta, example }: HeroStageProps) {
     const glowX = f < 1 ? x : barCx;
     const glowY = f < 1 ? y : barCy;
     const glowRadius = lerp(
-      hero.height * 1.05,
+      hero.height * 0.62,
       Math.max(slotH * 6, bar.width * 0.62 * g),
       easeOut(f),
     );
@@ -186,11 +206,12 @@ function ScrollStage({ downloadHref, meta, example }: HeroStageProps) {
       y,
       height,
       spin: f * Math.PI * 2,
-      wordmark: 1 - range(v, T.copyOut),
+      paper: 1 - range(v, T.copyOut),
       glowX,
       glowY,
       glowRadius,
-      glow: lerp(1, 0.85, f),
+      // At rest the glass throws only a little light behind itself; its shadow carries the colour.
+      glow: lerp(0.38, 0.85, easeOut(f)),
     };
   }, []);
 
@@ -216,17 +237,19 @@ function ScrollStage({ downloadHref, meta, example }: HeroStageProps) {
     const stage = viewRef.current;
     const frame = frameRef.current;
     const content = contentRef.current;
-    if (!stage || !frame || !content) return;
+    const caption = captionRef.current;
+    if (!stage || !frame || !content || !caption) return;
     const update = () => {
-      layoutRef.current = measureLayout(stage, frame);
-      unit.set(layoutRef.current.bar.u);
-      frameWidth.set(layoutRef.current.bar.width);
+      const layout = measureLayout(stage, frame, caption);
+      layoutRef.current = layout;
+      shareLayout(stage, layout);
+      unit.set(layout.bar.u);
+      frameWidth.set(layout.bar.width);
       openHeight.set(content.offsetHeight);
       const scene = sceneRef.current;
       if (scene) {
-        const { width, height } = layoutRef.current;
-        scene.setSize(width, height, Math.min(window.devicePixelRatio || 1, 1.75));
-        syncWordmark(scene, wordRef.current, stage);
+        scene.setSize(layout.width, layout.height, Math.min(window.devicePixelRatio || 1, 1.75));
+        scene.setOrigin(layout.hero.x, layout.hero.y);
       }
       pushPose();
     };
@@ -234,6 +257,7 @@ function ScrollStage({ downloadHref, meta, example }: HeroStageProps) {
     const observer = new ResizeObserver(update);
     observer.observe(stage);
     observer.observe(frame);
+    observer.observe(caption);
     return () => observer.disconnect();
   }, [pushPose, unit, frameWidth, openHeight]);
 
@@ -271,12 +295,11 @@ function ScrollStage({ downloadHref, meta, example }: HeroStageProps) {
           attributes: true,
           attributeFilter: ["class"],
         });
-        const layout = layoutRef.current ?? measureLayout(stage, frameRef.current!);
+        const layout =
+          layoutRef.current ?? measureLayout(stage, frameRef.current!, captionRef.current!);
         layoutRef.current = layout;
         scene.setSize(layout.width, layout.height, Math.min(window.devicePixelRatio || 1, 1.75));
-        await document.fonts.ready;
-        if (disposed) return;
-        syncWordmark(scene, wordRef.current, stage);
+        scene.setOrigin(layout.hero.x, layout.hero.y);
         scene.onFirstFrame = () => setLive(true);
         pushPose();
         if (p.get() < T.swap) scene.startLoop();
@@ -322,21 +345,24 @@ function ScrollStage({ downloadHref, meta, example }: HeroStageProps) {
   }, []);
 
   // ⌥ Space on the page does what it does on a Mac with Scalar: summons the Quick Bar.
+  const summon = useCallback(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    const top = stage.getBoundingClientRect().top + window.scrollY;
+    const distance = stage.offsetHeight - window.innerHeight;
+    glideTo(top + distance * 0.82);
+  }, []);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (!event.altKey || event.code !== "Space" || event.metaKey || event.ctrlKey) return;
       const target = event.target as HTMLElement | null;
       if (target?.closest("input, textarea, [contenteditable]")) return;
-      const stage = stageRef.current;
-      if (!stage) return;
       event.preventDefault();
-      const top = stage.getBoundingClientRect().top + window.scrollY;
-      const distance = stage.offsetHeight - window.innerHeight;
-      glideTo(top + distance * 0.82);
+      summon();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [summon]);
 
   const text = example.input.slice(0, typed);
   const hasInput = typed > 0;
@@ -344,72 +370,28 @@ function ScrollStage({ downloadHref, meta, example }: HeroStageProps) {
   return (
     <section ref={stageRef} aria-label="Scalar" className="hero-stage relative">
       <div ref={viewRef} className="hero-view sticky top-0 h-svh overflow-hidden">
-        {/* The glass's light for first paint, until the canvas paints its own. */}
-        {failed ? null : (
-          <div
-            aria-hidden="true"
-            className="absolute inset-0 molten-glow [background-size:52%_60%,90%_90%] [background-position:50%_42%]"
-          />
-        )}
+        {/* The paper, drawn by CSS until the scene paints it (and for good without WebGL). */}
+        <m.div aria-hidden="true" style={{ opacity: copyOpacity }} className="hero-paper" />
+        {/* Without WebGL (or JavaScript) the glass's render stands in, with the same orange light.
+            Lazy, so it never loads while hidden behind a working scene. */}
+        <m.div
+          aria-hidden="true"
+          style={{ opacity: copyOpacity }}
+          className={`hero-still-glyph ${failed ? "" : "hero-still-glyph--standby"}`}
+        >
+          <Image src={glyphImage} alt="" sizes="40vh" loading="lazy" className="h-full w-auto" />
+        </m.div>
         <canvas
           ref={canvasRef}
           aria-hidden="true"
           className={`absolute inset-0 size-full transition-opacity duration-700 ease-out ${live && !failed ? "opacity-100" : "opacity-0"}`}
         />
-        {/* The opening: wordmark (painted again inside the glass scene), line and action. */}
         <m.div
           style={{ opacity: copyOpacity, y: copyY, filter: copyFilter }}
           className="absolute inset-0"
         >
-          {failed ? (
-            // No GPU for the glass: the rendered icon stands above the wordmark instead.
-            <div
-              aria-hidden="true"
-              className="absolute top-[calc(42%-0.38*clamp(84px,min(21vw,36svh),330px)-20px)] left-1/2 -translate-x-1/2 -translate-y-full"
-            >
-              <AppIcon
-                size={112}
-                priority
-                className="drop-shadow-[0_18px_30px_rgba(20,22,32,0.2)]"
-              />
-            </div>
-          ) : null}
-          <h1
-            ref={wordRef}
-            className={`hero-word absolute top-[42%] left-1/2 -translate-x-1/2 -translate-y-[38%] font-display leading-none font-semibold tracking-[-0.045em] whitespace-nowrap transition-colors duration-700 ${
-              live && !failed ? "text-transparent" : "text-ink"
-            }`}
-          >
-            Scalar
-          </h1>
-          <div className="absolute inset-x-0 top-[calc(42%+min(25svh,33vw,270px)+3svh)] flex flex-col items-center px-6 text-center">
-            <p className="font-display text-[clamp(20px,2.3vw,28px)] leading-tight font-medium tracking-[-0.02em] text-ink">
-              Math, one keystroke away.
-            </p>
-            <p className="mt-2.5 max-w-[46ch] text-[15px] leading-snug text-ink-2 sm:text-[16px]">
-              {DESCRIPTION_LINE}
-            </p>
-            <div className="mt-6 flex flex-col items-center gap-3 sm:flex-row">
-              <ButtonLink href={downloadHref} size="large">
-                <Icon name="download" size={18} strokeWidth={2} />
-                Download for Mac
-              </ButtonLink>
-            </div>
-            <p className="mt-3.5 text-[13px] text-ink-2">{meta}</p>
-          </div>
+          <Opening ref={captionRef} downloadHref={downloadHref} meta={meta} onTry={summon} />
         </m.div>
-
-        <m.p
-          aria-hidden="true"
-          style={{ opacity: hintOpacity }}
-          className="absolute inset-x-0 bottom-6 hidden items-center justify-center gap-2 text-[13px] text-ink-3 sm:flex [@media(max-height:780px)]:hidden!"
-        >
-          Scroll, or press
-          <Keycap size={11}>⌥</Keycap>
-          <Keycap size={11} span={2}>
-            Space
-          </Keycap>
-        </m.p>
 
         {/* Captions for the demo. */}
         <div className="absolute inset-x-0 top-[calc(38svh-clamp(72px,11svh,120px))] px-6 text-center">
@@ -565,65 +547,82 @@ function hasFastWebGL() {
   return !/swiftshader|llvmpipe|softpipe|software|basic render/i.test(renderer);
 }
 
-/** Paints the DOM heading's exact text, font and position into the glass scene. */
-function syncWordmark(scene: GlassScene, heading: HTMLHeadingElement | null, stage: HTMLElement) {
-  if (!heading) return;
-  const styles = getComputedStyle(heading);
-  const size = parseFloat(styles.fontSize);
-  const font = `${styles.fontWeight} ${size}px ${styles.fontFamily}`;
-  const probe = document.createElement("canvas").getContext("2d")!;
-  probe.font = font;
-  const metrics = probe.measureText(heading.textContent ?? "");
-  const ascent = metrics.fontBoundingBoxAscent ?? size * 0.95;
-  const descent = metrics.fontBoundingBoxDescent ?? size * 0.25;
-  const lineHeight = parseFloat(styles.lineHeight) || size;
-  // The heading's box ignores the copy's scroll transform: measure without it.
-  const box = heading.getBoundingClientRect();
-  const parent = heading.parentElement!.getBoundingClientRect();
-  const stageBox = stage.getBoundingClientRect();
-  const offsetY = parent.top - stageBox.top;
-  const top = box.top - stageBox.top - offsetY;
-  const baseline = top + (lineHeight - (ascent + descent)) / 2 + ascent;
-  scene.setWordmark({
-    text: heading.textContent ?? "",
-    font,
-    x: box.left - stageBox.left,
-    baseline,
-    letterSpacing: styles.letterSpacing === "normal" ? "0px" : styles.letterSpacing,
-  });
+type OpeningProps = {
+  downloadHref: string;
+  meta: string;
+  /** Jumps to the Quick Bar demo; without one the button is left out. */
+  onTry?: () => void;
+  ref?: Ref<HTMLDivElement>;
+};
+
+/**
+ * The caption row under the glyph, on the page's 1180px grid: the promise on the left, what Scalar
+ * is and how to get it on the right.
+ */
+function Opening({ downloadHref, meta, onTry, ref }: OpeningProps) {
+  return (
+    <div
+      ref={ref}
+      className="absolute inset-x-0 bottom-[max(28px,5svh)] mx-auto grid max-w-[1180px] items-end gap-x-12 gap-y-6 px-6 lg:grid-cols-[minmax(0,1fr)_28rem] xl:grid-cols-[1.2fr_1fr] xl:gap-x-16"
+    >
+      <h1 className="font-display text-[clamp(40px,5.2vw,80px)] leading-[0.95] font-semibold tracking-[-0.042em] text-ink">
+        <span className="sr-only">Scalar. </span>
+        <span className="block">Math, one</span>
+        <span className="block">keystroke away.</span>
+      </h1>
+      <div className="lg:pb-2">
+        <p className="max-w-[44ch] text-[clamp(15px,1.15vw,17px)] leading-snug text-pretty text-ink-2">
+          {DESCRIPTION_LINE}
+        </p>
+        <div className="mt-5 flex flex-wrap items-center gap-3">
+          <ButtonLink href={downloadHref} size="large">
+            <Icon name="download" size={18} strokeWidth={2} />
+            Download for Mac
+          </ButtonLink>
+          {onTry ? (
+            <button
+              type="button"
+              onClick={onTry}
+              data-needs-js=""
+              className="quiet-button glass relative inline-flex h-[52px] items-center gap-3 rounded-full px-6 text-[15px] font-medium text-ink sm:px-5"
+            >
+              Try it
+              <span aria-hidden="true" className="hidden items-center gap-1 sm:flex">
+                <Keycap size={11} span={1.1}>
+                  ⌥
+                </Keycap>
+                <Keycap size={11} span={3.4}>
+                  Space
+                </Keycap>
+              </span>
+              <span className="sr-only">(Option Space)</span>
+            </button>
+          ) : null}
+        </div>
+        <p className="mt-3 text-[13px] text-ink-2">{meta}</p>
+      </div>
+    </div>
+  );
 }
 
 /** Reduce Motion: the same opening and the finished Quick Bar, without pinning or scrubbing. */
 function StillStage({ downloadHref, meta, example }: HeroStageProps) {
   return (
-    <section aria-label="Scalar" className="relative isolate px-6 pt-32 pb-24 text-center">
-      <AppIcon
-        size={176}
-        priority
-        className="mx-auto drop-shadow-[0_32px_44px_rgba(255,106,16,0.3)]"
-      />
-      <h1 className="mt-8 font-display text-[clamp(72px,14vw,180px)] leading-none font-semibold tracking-[-0.045em] text-ink">
-        Scalar
-      </h1>
-      <p className="mt-6 font-display text-[clamp(20px,2.3vw,28px)] font-medium tracking-[-0.02em] text-ink">
-        Math, one keystroke away.
-      </p>
-      <p className="mx-auto mt-3 max-w-[46ch] text-[16px] leading-snug text-ink-2">
-        {DESCRIPTION_LINE}
-      </p>
-      <div className="mt-7 flex justify-center">
-        <ButtonLink href={downloadHref} size="large">
-          <Icon name="download" size={18} strokeWidth={2} />
-          Download for Mac
-        </ButtonLink>
+    <section aria-label="Scalar" className="relative isolate">
+      <div className="hero-view relative h-svh min-h-[640px] overflow-hidden">
+        <div aria-hidden="true" className="hero-paper" />
+        <div aria-hidden="true" className="hero-still-glyph">
+          <Image src={glyphImage} alt="" sizes="40vh" preload className="h-full w-auto" />
+        </div>
+        <Opening downloadHref={downloadHref} meta={meta} />
       </div>
-      <p className="mt-3.5 text-[13px] text-ink-2">{meta}</p>
-
-      <p className="mt-28 font-display text-[clamp(28px,4vw,52px)] leading-none font-semibold tracking-[-0.035em] text-ink">
-        The answer, as you type.
-      </p>
-      <div className="qb-frame mx-auto mt-10 w-[min(600px,100%)] text-left">
-        <StaticBar example={example} />
+      <div className="px-6 pt-24 pb-24 text-center">
+        <p className="font-display text-[clamp(28px,4vw,52px)] leading-none font-semibold tracking-[-0.035em] text-ink">
+          The answer, as you type.
+        </p>
+        <div className="qb-frame mx-auto mt-10 w-[min(600px,100%)] text-left">
+          <StaticBar example={example} />
+        </div>
       </div>
     </section>
   );

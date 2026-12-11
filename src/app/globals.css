@@ -41,8 +41,14 @@
     color: var(--ink);
     -webkit-text-size-adjust: 100%;
     text-rendering: optimizeLegibility;
-    scroll-padding-top: 6rem;
     scrollbar-color: color-mix(in srgb, var(--ink) 22%, transparent) transparent;
+  }
+
+  /* Anchors clear the floating nav. A margin on the target, not scroll-padding on the page:
+     native view timelines (Motion's accelerated scroll values) take scroll-padding as their
+     inset, which would shift every scroll-linked animation by the same 6rem. */
+  [id] {
+    scroll-margin-top: 6rem;
   }
 
   body {
@@ -235,8 +241,68 @@
   height: 420svh;
 }
 
-.hero-word {
-  font-size: clamp(84px, min(21vw, 36svh), 330px);
+/* The engineering paper the glyph stands on: 24px squares, a heavier line every fifth, and the
+   two axes through the glyph's origin. Matches the scene's shader (glass-scene.ts, PAPER), which
+   takes over once WebGL paints; --ox, --oy and --gh are set from the measured layout. */
+.hero-view {
+  --ox: 50%;
+  --oy: 42%;
+  --gh: min(50svh, 105vw, 660px);
+}
+
+@media (width < 64rem) {
+  .hero-view {
+    --oy: 34%;
+    --gh: min(40svh, 90vw);
+  }
+}
+
+html.js .hero-still-glyph--standby,
+html:not(.js) [data-needs-js] {
+  display: none;
+}
+
+.hero-paper {
+  --minor: color-mix(in oklab, var(--ink) 4.5%, transparent);
+  --major: color-mix(in oklab, var(--ink) 9.5%, transparent);
+  --axis: color-mix(in oklab, var(--ink) 15%, transparent);
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(var(--axis), var(--axis)), linear-gradient(var(--axis), var(--axis)),
+    linear-gradient(to right, var(--major) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--major) 1px, transparent 1px),
+    linear-gradient(to right, var(--minor) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--minor) 1px, transparent 1px);
+  background-size:
+    1px 100%,
+    100% 1px,
+    120px 120px,
+    120px 120px,
+    24px 24px,
+    24px 24px;
+  background-repeat: no-repeat, no-repeat, repeat, repeat, repeat, repeat;
+  background-position:
+    var(--ox) 0,
+    0 var(--oy),
+    var(--ox) var(--oy),
+    var(--ox) var(--oy),
+    var(--ox) var(--oy),
+    var(--ox) var(--oy);
+  mask-image: radial-gradient(ellipse 50% 55% at var(--ox) var(--oy), #000 25%, transparent 100%);
+}
+
+.hero-still-glyph {
+  position: absolute;
+  left: var(--ox);
+  top: var(--oy);
+  height: var(--gh);
+  translate: -50% -50%;
+  pointer-events: none;
+  filter: drop-shadow(
+    calc(var(--gh) * -0.05) calc(var(--gh) * 0.06) calc(var(--gh) * 0.05) rgb(255 106 16 / 0.3)
+  );
 }
 
 html:not(.js) .hero-stage {
@@ -577,4 +643,15 @@ html:not(.js) .in-still {
 
 .math-block .katex-display {
   margin: 0;
+}
+
+/* ---------------------------------------------------------------------------------------- */
+/* Theme switch: the new appearance is revealed by a circle the switch animates on          */
+/* ::view-transition-new(root) (ThemeToggle.tsx), so the default cross-fade is turned off.   */
+/* ---------------------------------------------------------------------------------------- */
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
 }
