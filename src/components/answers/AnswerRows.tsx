@@ -1,58 +1,143 @@
 "use client";
 
-import { m, useScroll, useTransform, type MotionValue } from "motion/react";
-import { useRef, type CSSProperties } from "react";
+import { m, useMotionValue, useScroll, useTransform, type MotionValue } from "motion/react";
+import Image from "next/image";
+import { useRef } from "react";
+import glyphImage from "@/assets/brand/scalar-glyph-3d.png";
 import { usePrefersReducedMotion } from "@/components/motion/hooks";
 
 export type Answer = { input: string; html: string; secondary?: string };
 
-/* How far each row travels across the section's scroll, in % of its own width. */
+/*
+ * The ƒ as a prism. Rows of math flow right to left through the glass, which stands still in the
+ * middle of the screen: what enters on the right is typed input, what leaves on the left is
+ * Scalar's typeset answer. Two copies of every row, identical in size, are laid over each other;
+ * the typed copy shows right of the glass and the solved copy left of it, so each pill turns into
+ * its answer as it passes behind the glyph.
+ */
+
+/* How far each row travels across the pinned scroll, in % of its own width. All go left. */
 const DRIFT: [number, number][] = [
-  [-4, -30],
-  [-34, -8],
-  [-10, -36],
+  [-3, -27],
+  [-13, -33],
+  [-7, -31],
 ];
 
-export function AnswerRows({ rows }: { rows: Answer[][] }) {
-  const sectionRef = useRef<HTMLElement>(null);
-  const reduced = usePrefersReducedMotion();
-  const { scrollYProgress } = useScroll({ target: sectionRef, offset: ["start end", "end start"] });
+/** Rows repeat so they never run out while they drift. */
+const REPEAT = 3;
 
+export function AnswerRows({ rows }: { rows: Answer[][] }) {
+  const reduced = usePrefersReducedMotion();
+  return reduced ? <StillPrism rows={rows} /> : <ScrollPrism rows={rows} />;
+}
+
+function ScrollPrism({ rows }: { rows: Answer[][] }) {
+  const sectionRef = useRef<HTMLElement>(null);
+  const { scrollYProgress } = useScroll({ target: sectionRef, offset: ["start start", "end end"] });
   return (
     <section
       ref={sectionRef}
       id="math"
       aria-labelledby="math-title"
-      className="relative isolate overflow-hidden py-28 sm:py-40"
+      data-glyph-section="answers"
+      className="ans-stage relative"
     >
+      <div className="ans-view sticky top-0 flex h-svh flex-col justify-center overflow-hidden pt-16">
+        <Prism rows={rows} progress={scrollYProgress} />
+      </div>
+    </section>
+  );
+}
+
+function StillPrism({ rows }: { rows: Answer[][] }) {
+  const progress = useMotionValue(0.5);
+  return (
+    <section id="math" aria-labelledby="math-title" className="relative py-28 sm:py-40">
+      <Prism rows={rows} progress={progress} still />
+    </section>
+  );
+}
+
+function Prism({
+  rows,
+  progress,
+  still = false,
+}: {
+  rows: Answer[][];
+  progress: MotionValue<number>;
+  still?: boolean;
+}) {
+  return (
+    <>
       <h2
         id="math-title"
-        data-reveal
-        className="mx-auto max-w-[14ch] px-6 text-center text-[clamp(44px,7vw,96px)] leading-[0.98] font-semibold tracking-[-0.04em] text-ink"
+        className="mx-auto max-w-[16ch] px-6 text-center text-[clamp(38px,5.6vw,80px)] leading-[0.98] font-semibold tracking-[-0.04em] text-ink"
       >
         Type it the way you’d write it.
       </h2>
-      <p
-        data-reveal
-        style={{ "--i": 1 } as CSSProperties}
-        className="mx-auto mt-6 max-w-[52ch] px-6 text-center text-[17px] leading-relaxed text-ink-2 sm:text-[19px]"
-      >
-        No syntax to learn. Algebra, calculus, linear algebra, circuits, transforms and unit
-        conversions, with exact answers first and decimals beside them.
+      <p className="mx-auto mt-5 max-w-[50ch] px-6 text-center text-[16px] leading-relaxed text-ink-2 sm:text-[18px]">
+        No syntax to learn. Algebra, calculus, linear algebra, circuits, transforms and units go in
+        as you’d type them and come out exact, with decimals beside them.
       </p>
 
-      <div className="relative mt-16 flex flex-col gap-4 sm:mt-24 sm:gap-5">
-        {rows.map((row, index) => (
-          <Row
-            key={index}
-            answers={row}
-            progress={scrollYProgress}
-            drift={DRIFT[index % DRIFT.length]!}
-            still={reduced}
+      <div className="relative mt-12 sm:mt-16" aria-hidden="true">
+        {/* Solved: left of the glass. */}
+        <div className="ans-solved flex flex-col gap-3 sm:gap-4">
+          {rows.map((row, index) => (
+            <Row
+              key={index}
+              answers={row}
+              progress={progress}
+              drift={DRIFT[index % DRIFT.length]!}
+              still={still}
+              solved
+            />
+          ))}
+        </div>
+        {/* Typed: right of the glass. Same rows, same sizes, laid exactly over the solved ones. */}
+        <div className="ans-typed absolute inset-0 flex flex-col gap-3 sm:gap-4">
+          {rows.map((row, index) => (
+            <Row
+              key={index}
+              answers={row}
+              progress={progress}
+              drift={DRIFT[index % DRIFT.length]!}
+              still={still}
+              solved={false}
+            />
+          ))}
+        </div>
+        {/* Where the ƒ stands, read by GlyphConductor. Its render stands in when the live glass
+            doesn't run (Reduce Motion, no JavaScript). */}
+        <div data-glyph="answers-lens" className="ans-lens">
+          <Image
+            src={glyphImage}
+            alt=""
+            sizes="200px"
+            loading="lazy"
+            className="glyph-still h-full w-auto"
           />
-        ))}
+        </div>
       </div>
-    </section>
+
+      <div
+        aria-hidden="true"
+        className="mx-auto mt-6 grid w-full max-w-[560px] grid-cols-2 px-6 font-system text-[13px] text-ink-3 sm:mt-8 sm:text-[14px]"
+      >
+        <span className="pr-10 text-right sm:pr-14">← Scalar’s answer</span>
+        <span className="pl-10 sm:pl-14">What you type →</span>
+      </div>
+
+      {/* The same examples for assistive technology: what you type, and what comes back. */}
+      <ul className="sr-only">
+        {rows.flat().map((answer) => (
+          <li key={answer.input}>
+            {answer.input}: <span dangerouslySetInnerHTML={{ __html: answer.html }} />
+            {answer.secondary ? ` (${answer.secondary})` : null}
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }
 
@@ -61,42 +146,60 @@ function Row({
   progress,
   drift,
   still,
+  solved,
 }: {
   answers: Answer[];
   progress: MotionValue<number>;
   drift: [number, number];
   still: boolean;
+  solved: boolean;
 }) {
   const x = useTransform(progress, [0, 1], [`${drift[0]}%`, `${drift[1]}%`]);
-  // Twice over, so the row never runs out while it drifts.
-  const items = [...answers, ...answers];
+  const items = Array.from({ length: REPEAT }, () => answers).flat();
   return (
-    <m.ul style={still ? { x: "0%" } : { x }} className="flex w-max items-center gap-4 sm:gap-5">
+    <m.ul
+      data-scrub
+      style={still ? { x: `${(drift[0] + drift[1]) / 2}%` } : { x }}
+      className="flex w-max items-center gap-3 sm:gap-4"
+    >
       {items.map((answer, index) => (
-        <li key={index} aria-hidden={index >= answers.length || undefined}>
-          <AnswerPill answer={answer} />
+        <li key={index}>
+          <Pill answer={answer} solved={solved} />
         </li>
       ))}
     </m.ul>
   );
 }
 
-function AnswerPill({ answer }: { answer: Answer }) {
+/**
+ * Both faces of a pill are always laid out (one hidden), so a typed pill and its solved twin are
+ * exactly the same size and the two rows line up pill for pill.
+ */
+function Pill({ answer, solved }: { answer: Answer; solved: boolean }) {
   return (
-    <div className="glass relative flex min-h-[72px] items-center gap-5 rounded-[30px] py-3.5 pr-7 pl-6 sm:min-h-[84px] sm:gap-6 sm:pr-8 sm:pl-7">
-      <code className="font-system text-[15px] whitespace-nowrap text-ink-2 sm:text-[17px]">
+    <div className={`ans-pill ${solved ? "ans-pill--solved" : "ans-pill--typed"}`}>
+      <code
+        className={`col-start-1 row-start-1 font-mono text-[14px] whitespace-nowrap text-ink-2 sm:text-[16px] ${
+          solved ? "invisible" : ""
+        }`}
+      >
         {answer.input}
       </code>
-      <span aria-hidden="true" className="h-7 w-px shrink-0 bg-line-strong" />
       <span
-        className="answer-math text-[19px] whitespace-nowrap text-ink sm:text-[22px]"
-        dangerouslySetInnerHTML={{ __html: answer.html }}
-      />
-      {answer.secondary ? (
-        <span className="font-system text-[14px] whitespace-nowrap text-ink-3 sm:text-[15px]">
-          {answer.secondary}
-        </span>
-      ) : null}
+        className={`col-start-1 row-start-1 flex items-center gap-4 whitespace-nowrap ${
+          solved ? "" : "invisible"
+        }`}
+      >
+        <span
+          className="answer-math text-[18px] text-ink sm:text-[21px]"
+          dangerouslySetInnerHTML={{ __html: answer.html }}
+        />
+        {answer.secondary ? (
+          <span className="font-system text-[13px] text-ink-3 sm:text-[14px]">
+            {answer.secondary}
+          </span>
+        ) : null}
+      </span>
     </div>
   );
 }

@@ -1,12 +1,15 @@
 "use client";
 
 import { m, useScroll, useTransform } from "motion/react";
+import Image from "next/image";
 import { useRef } from "react";
+import glyphImage from "@/assets/brand/scalar-glyph-3d.png";
 import { usePrefersReducedMotion } from "@/components/motion/hooks";
 
 /*
- * README "Why Scalar?" and LICENSE. Each line lights up as it reaches the middle of the screen,
- * from a dim that still reads (3:1 or better) to full ink, with a sentence that says what it means.
+ * README "Why Scalar?" and LICENSE. The ƒ hangs in the lane on the right, at the middle of the
+ * screen, and each line lights up as it scrolls level with the glass: from a dim that still reads
+ * (3:1 or better) to full ink, with a sentence that says what it means.
  */
 const LINES: { text: string; note: string }[] = [
   {
@@ -30,15 +33,37 @@ const LINES: { text: string; note: string }[] = [
 export function Statement() {
   const reduced = usePrefersReducedMotion();
   return (
-    <section aria-labelledby="statement-title" className="px-6 py-28 sm:py-44">
+    <section
+      aria-labelledby="statement-title"
+      data-glyph-section="statement"
+      className="px-6 py-28 sm:py-44"
+    >
       <h2 id="statement-title" className="sr-only">
         Why Scalar
       </h2>
-      <ul className="mx-auto flex max-w-[1180px] flex-col gap-10 sm:gap-14">
-        {LINES.map((line) => (
-          <Line key={line.text} {...line} still={reduced} />
-        ))}
-      </ul>
+      <div className="relative mx-auto max-w-[1180px]">
+        <ul className="flex w-[70%] flex-col gap-12 sm:gap-16 lg:w-[66%]">
+          {LINES.map((line) => (
+            <Line key={line.text} {...line} still={reduced} />
+          ))}
+        </ul>
+        {/* The ƒ's lane, read by GlyphConductor. Its render stands in without the live glass. */}
+        <div
+          aria-hidden="true"
+          data-glyph="statement-lane"
+          className="absolute inset-y-0 right-0 w-[28%] lg:w-[30%]"
+        >
+          <div className="sticky top-[calc(50svh-min(17svh,150px))] mx-auto aspect-[572/903] h-[min(34svh,300px)] max-w-full">
+            <Image
+              src={glyphImage}
+              alt=""
+              sizes="200px"
+              loading="lazy"
+              className="glyph-still h-full w-auto"
+            />
+          </div>
+        </div>
+      </div>
     </section>
   );
 }
@@ -51,18 +76,18 @@ function Line({ text, note, still }: { text: string; note: string; still: boolea
   const noteOpacity = useTransform(scrollYProgress, [0.35, 1], [0, 1]);
   const noteY = useTransform(scrollYProgress, [0.35, 1], [12, 0]);
   return (
-    <li ref={ref} className="flex flex-col gap-2 sm:gap-3">
+    <li ref={ref} data-glyph="statement-line" className="flex flex-col gap-2 sm:gap-3">
       <m.span
         data-scrub
         style={still ? { opacity: 1, x: 0 } : { opacity, x }}
-        className="font-display text-[clamp(52px,10.5vw,156px)] leading-[0.98] font-semibold tracking-[-0.05em] text-ink"
+        className="font-display text-[clamp(44px,8.4vw,128px)] leading-[0.98] font-semibold tracking-[-0.05em] text-ink"
       >
         {text}
       </m.span>
       <m.span
         data-scrub
         style={still ? { opacity: 1, y: 0 } : { opacity: noteOpacity, y: noteY }}
-        className="max-w-[46ch] pl-[0.2em] text-[16px] leading-relaxed text-ink-2 sm:text-[19px]"
+        className="max-w-[44ch] pl-[0.2em] text-[16px] leading-relaxed text-ink-2 sm:text-[19px]"
       >
         {note}
       </m.span>

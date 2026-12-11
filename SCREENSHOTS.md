@@ -16,7 +16,9 @@ The rest of the home page (hero, answers, Workbench) uses live replicas instead.
 Each cut keeps the window's own pixels and replaces everything outside its rounded rectangle with
 transparency (a 4× supersampled mask), because the captures carry a square shadow box behind the
 window's corners. `src/assets/brand/scalar-glyph-3d.png` is `docs/brand/scalar-glyph-3d.png`, the
-glass ƒ rendered by [brand/render](./brand).
+glass ƒ rendered by [brand/render](./brand). `src/assets/brand/scalar-plate-light.png` and
+`scalar-plate-dark.png` are the icon's plates without the ƒ, from the same scene
+(`PLATE=1 SIZE=512 node brand/render/render.mjs`).
 
 ## Known gaps
 

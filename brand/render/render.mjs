@@ -1,5 +1,6 @@
 // Renders brand/scalar-icon-{light,dark}.png (1024) with headless Chromium. Needs Playwright.
 // Usage: node brand/render/render.mjs
+// PLATE=1 renders the plates alone instead, as brand/scalar-plate-{light,dark}.png.
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { dirname, extname, join, resolve } from "node:path";
@@ -30,12 +31,16 @@ const browser = await chromium.launch({
   args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
 });
 const size = Number(process.env.SIZE ?? 1024);
+const plateOnly = process.env.PLATE === "1";
 const page = await browser.newPage({ viewport: { width: size, height: size } });
 page.on("pageerror", (e) => console.error(e.message));
 for (const variant of (process.env.VARIANTS ?? "light,dark").split(",")) {
-  await page.goto(`http://127.0.0.1:${port}/render.html?variant=${variant}&size=${size}`);
+  const plateQuery = plateOnly ? "&plate=1" : "";
+  await page.goto(
+    `http://127.0.0.1:${port}/render.html?variant=${variant}&size=${size}${plateQuery}`,
+  );
   await page.waitForFunction("window.DONE", null, { timeout: 180000 });
-  const out = join(root, "brand", `scalar-icon-${variant}.png`);
+  const out = join(root, "brand", `scalar-${plateOnly ? "plate" : "icon"}-${variant}.png`);
   await page.locator("canvas").screenshot({ path: out, omitBackground: true });
   console.log("wrote", out);
 }

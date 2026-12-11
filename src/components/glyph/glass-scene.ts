@@ -1,13 +1,15 @@
 /*
- * The hero's live 3D scene: the molten glass ƒ (brand/render/glyph.mjs, same geometry and
- * material) standing at the origin of a sheet of engineering paper. The backdrop paints the
- * page's own ground, the paper's grid and axes, and the warm light the glass throws; because
- * it is part of the scene, the glass genuinely refracts the grid behind it. The key light casts
- * the glyph's own shadow onto the paper in molten orange: the coloured light that passes
- * through orange glass.
+ * The live 3D ƒ that travels the home page: the molten glass mark (brand/render/glyph.mjs, same
+ * geometry and material) on a transparent canvas laid over the whole page.
  *
- * Imperative and framework-free; HeroStage drives it with setPose() from the scroll position.
- * Loaded on demand, after the page is interactive.
+ * Glass needs something behind it to bend. WebGL can't see the page, so a backdrop paints what
+ * lies behind the glass (the page's ground, the hero's engineering paper and the warm light)
+ * into the transmission pass only: the glass refracts it, while the canvas itself stays clear
+ * and the real page shows around the glyph. The key light casts the glyph's own shadow in molten
+ * orange, the coloured light that passes through orange glass, onto whatever lies beneath.
+ *
+ * Imperative and framework-free; GlyphConductor drives it with setPose() and draw() once per
+ * frame. Loaded on demand, after the page is interactive.
  */
 import {
   CapsuleGeometry,
@@ -59,8 +61,14 @@ export type Pose = {
   height: number;
   /** Extra turn around the vertical axis, radians. */
   spin: number;
-  /** 0–1: the paper's opacity. */
+  /** Turn in the screen plane, radians. */
+  roll: number;
+  /** 0–1: the paper's opacity, and where its axes cross (CSS px). */
   paper: number;
+  originX: number;
+  originY: number;
+  /** 0–1: how strongly the glass casts its orange light (its shadow). */
+  shadow: number;
   /** The warm light pool: centre and radius in CSS px, strength 0–1. */
   glowX: number;
   glowY: number;
@@ -206,6 +214,7 @@ export class GlassScene {
   private materials: MeshPhysicalMaterial[] = [];
   private backdrop: ShaderMaterial;
   private cast: ShadowMaterial;
+  private castOpacity = 0.18;
   private castPlane: Mesh;
   private key: DirectionalLight;
   private width = 1;
@@ -216,7 +225,11 @@ export class GlassScene {
     y: 0,
     height: 0,
     spin: 0,
+    roll: 0,
     paper: 1,
+    originX: 0,
+    originY: 0,
+    shadow: 1,
     glowX: 0,
     glowY: 0,
     glowRadius: 1,
@@ -224,9 +237,6 @@ export class GlassScene {
   };
   private pointer = new Vector2();
   private tilt = new Vector2();
-  private frame = 0;
-  private running = false;
-  private still = false;
   private start = performance.now();
   private lost = false;
   /** When the first frame was drawn: the glass then rises into place once. */
@@ -238,9 +248,11 @@ export class GlassScene {
     this.renderer = new WebGLRenderer({
       canvas,
       antialias: true,
-      alpha: false,
+      alpha: true,
+      premultipliedAlpha: true,
       powerPreference: "high-performance",
     });
+    this.renderer.setClearColor(0x000000, 0);
     this.renderer.toneMapping = NeutralToneMapping;
     this.renderer.outputColorSpace = SRGBColorSpace;
     this.renderer.transmissionResolutionScale = 0.6;
@@ -250,7 +262,6 @@ export class GlassScene {
     canvas.addEventListener("webglcontextlost", (event) => {
       event.preventDefault();
       this.lost = true;
-      this.stop();
       this.onLost?.();
     });
 
@@ -258,7 +269,9 @@ export class GlassScene {
     this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
     pmrem.dispose();
 
-    // Backdrop: the ground, the paper and the light pool, as one opaque full-screen quad.
+    // Backdrop: the ground, the paper and the light pool, as one full-screen quad. It is drawn
+    // only into the transmission pass (a render target), so the glass bends it while the canvas
+    // stays transparent and the page shows through.
     this.backdrop = new ShaderMaterial({
       vertexShader: BACKDROP_VERTEX,
       fragmentShader: BACKDROP_FRAGMENT,
@@ -285,6 +298,9 @@ export class GlassScene {
     const quad = new Mesh(new PlaneGeometry(2, 2), this.backdrop);
     quad.frustumCulled = false;
     quad.renderOrder = -1;
+    quad.onBeforeRender = (renderer) => {
+      this.backdrop.colorWrite = renderer.getRenderTarget() !== null;
+    };
     this.scene.add(quad);
 
     // The ƒ: stem with its ramp, round caps and the crossbar.
@@ -322,7 +338,12 @@ export class GlassScene {
     this.scene.add(this.key, this.key.target, fill);
 
     // The paper behind the glyph receives its shadow as molten light ("castLight" in the brand).
-    this.cast = new ShadowMaterial({ color: ORANGE, opacity: 0.3, depthWrite: false });
+    this.cast = new ShadowMaterial({
+      color: ORANGE,
+      opacity: 0.3,
+      depthWrite: false,
+      premultipliedAlpha: true,
+    });
     this.castPlane = new Mesh(new PlaneGeometry(1, 1), this.cast);
     this.castPlane.receiveShadow = true;
     this.castPlane.renderOrder = 0;
@@ -344,15 +365,8 @@ export class GlassScene {
       material.emissiveIntensity = theme.dark ? 0.46 : 0.12;
       material.envMapIntensity = theme.dark ? 1.5 : 1.2;
     }
-    this.cast.opacity = theme.dark ? 0.26 : 0.18;
+    this.castOpacity = theme.dark ? 0.26 : 0.18;
     this.renderer.toneMappingExposure = theme.dark ? 1 : 0.92;
-    this.requestRender();
-  }
-
-  /** Where the paper's axes cross, in CSS px from the canvas's top left. */
-  setOrigin(x: number, y: number) {
-    (this.backdrop.uniforms.uOrigin.value as Vector2).set(x * this.dpr, y * this.dpr);
-    this.requestRender();
   }
 
   setSize(width: number, height: number, dpr: number) {
@@ -366,45 +380,19 @@ export class GlassScene {
     (this.backdrop.uniforms.uRes.value as Vector2).set(this.width * dpr, this.height * dpr);
     this.backdrop.uniforms.uDpr.value = dpr;
     this.applyPose();
-    this.requestRender();
   }
 
   setPose(pose: Pose) {
     this.pose = pose;
     this.applyPose();
-    this.requestRender();
   }
 
   /** Pointer position in −1…1 across the canvas; the glass leans toward it. */
   setPointer(x: number, y: number) {
     this.pointer.set(x, y);
-    this.requestRender();
-  }
-
-  /** Reduce Motion: no idle sway and no lean; scroll still places the glyph. */
-  setStill(still: boolean) {
-    this.still = still;
-    this.requestRender();
-  }
-
-  startLoop() {
-    if (this.running || this.lost) return;
-    this.running = true;
-    const tick = () => {
-      if (!this.running) return;
-      this.render();
-      this.frame = requestAnimationFrame(tick);
-    };
-    this.frame = requestAnimationFrame(tick);
-  }
-
-  stop() {
-    this.running = false;
-    cancelAnimationFrame(this.frame);
   }
 
   dispose() {
-    this.stop();
     this.scene.traverse((object) => {
       if (object instanceof Mesh) object.geometry.dispose();
     });
@@ -414,13 +402,9 @@ export class GlassScene {
     this.renderer.dispose();
   }
 
-  private requestRender() {
-    if (!this.running && !this.lost) this.render();
-  }
-
   private applyPose() {
     const unitsPerPx = (2 * DISTANCE * Math.tan(((FOV / 2) * Math.PI) / 180)) / this.height;
-    const { x, y, height, paper, glow, glowX, glowY, glowRadius } = this.pose;
+    const { x, y, height, paper, glow, glowX, glowY, glowRadius, originX, originY } = this.pose;
     this.glyph.visible = height > 0.5;
     this.glyph.position.set(
       (x - this.width / 2) * unitsPerPx,
@@ -433,6 +417,21 @@ export class GlassScene {
     u.uGlowRadius.value = Math.max(1, glowRadius * this.dpr);
     u.uGlow.value = glow;
     u.uPaper.value = paper;
+    (u.uOrigin.value as Vector2).set(originX * this.dpr, originY * this.dpr);
+    this.cast.opacity = this.castOpacity * this.pose.shadow;
+  }
+
+  /** Whether the glyph is on screen at all; the conductor skips drawing when it isn't. */
+  get visible() {
+    const { x, y, height } = this.pose;
+    const margin = height * 1.2;
+    return (
+      height > 0.5 &&
+      x > -margin &&
+      x < this.width + margin &&
+      y > -margin &&
+      y < this.height + margin
+    );
   }
 
   /**
@@ -442,9 +441,9 @@ export class GlassScene {
   private placeLight() {
     const scale = this.glyph.scale.x;
     const g = this.glyph.position;
-    const unitsPerPx = (2 * DISTANCE * Math.tan(((FOV / 2) * Math.PI) / 180)) / this.height;
     this.castPlane.position.set(g.x, g.y, g.z - 120 * scale);
-    this.castPlane.scale.set(this.width * unitsPerPx * 1.2, this.height * unitsPerPx * 1.2, 1);
+    const span = GLYPH_HEIGHT * scale * 3;
+    this.castPlane.scale.set(span, span, 1);
     this.key.target.position.copy(g);
     this.key.position.set(g.x - 420, g.y + 620, g.z + 1600);
     const reach = GLYPH_HEIGHT * scale * 0.85;
@@ -458,21 +457,21 @@ export class GlassScene {
     camera.updateProjectionMatrix();
   }
 
-  private render() {
+  /** Draws one frame. The glass sways a little with time and leans toward the pointer. */
+  draw() {
     if (this.lost) return;
     const now = performance.now();
     const t = (now - this.start) / 1000;
-    const idle = this.still ? 0 : 1;
+    const idle = 1;
     if (!this.introStart) this.introStart = now;
-    const intro = this.still ? 1 : Math.min(1, (now - this.introStart) / 1600);
+    const intro = Math.min(1, (now - this.introStart) / 1600);
     const settle = 1 - Math.pow(1 - intro, 4);
     this.applyPose();
     this.glyph.scale.multiplyScalar(0.72 + 0.28 * settle);
     this.glyph.position.y -= (1 - settle) * 120 * this.glyph.scale.x;
     this.placeLight();
     // Ease the lean toward the pointer so the glass feels heavy.
-    const target = this.still ? new Vector2() : this.pointer;
-    this.tilt.lerp(target, 0.06);
+    this.tilt.lerp(this.pointer, 0.06);
     this.glyph.rotation.set(
       -0.05 + idle * 0.035 * Math.sin(t * 0.37) - this.tilt.y * 0.22,
       0.14 +
@@ -480,7 +479,7 @@ export class GlassScene {
         this.tilt.x * 0.38 +
         this.pose.spin -
         (1 - settle) * 1.6,
-      idle * 0.02 * Math.sin(t * 0.29),
+      idle * 0.02 * Math.sin(t * 0.29) + this.pose.roll,
     );
     this.renderer.render(this.scene, this.camera);
     if (this.onFirstFrame) {

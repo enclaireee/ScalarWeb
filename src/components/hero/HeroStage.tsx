@@ -12,13 +12,14 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type Ref } f
 import Image from "next/image";
 import glyphImage from "@/assets/brand/scalar-glyph-3d.png";
 import { ScalarMark } from "@/components/brand/ScalarMark";
-import { usePageVisible, usePrefersReducedMotion } from "@/components/motion/hooks";
+import { easeInOut, lerp, range } from "@/components/glyph/pose";
+import { usePrefersReducedMotion } from "@/components/motion/hooks";
 import { glideTo } from "@/components/motion/SmoothScroll";
 import { ButtonLink } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { Keycap } from "@/components/ui/Keycap";
 import type { QuickPill } from "@/lib/examples";
-import type { GlassScene, Pose } from "./glass-scene";
+import { BAR, T, measureHeroLayout, type HeroLayout } from "./timeline";
 
 export type StageExample = {
   input: string;
@@ -38,79 +39,19 @@ type HeroStageProps = {
 const DESCRIPTION_LINE =
   "A free, open-source math bar for your Mac. Algebra, calculus and circuits, answered exactly as you type.";
 
-/* Scroll choreography, as fractions of the stage's scroll distance. */
-const T = {
-  copyOut: [0.02, 0.1],
-  fly: [0.05, 0.31],
-  keysIn: [0.17, 0.22],
-  press: [0.245, 0.27, 0.295],
-  drop: [0.27, 0.3],
-  swap: 0.315,
-  grow: [0.29, 0.41],
-  keysOut: [0.38, 0.43],
-  type: [0.43, 0.66],
-  open: [0.68, 0.78],
-  result: [0.72, 0.8],
-  caption1: [0.32, 0.38, 0.6, 0.66],
-  caption2: [0.74, 0.8],
-} as const;
-
-const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
-const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
-const clamp01 = (t: number) => Math.min(1, Math.max(0, t));
-const range = (p: number, [a, b]: readonly [number, number]) => clamp01((p - a) / (b - a));
-const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
-
-/** Quick Bar geometry in its own units (FloatingPanelController): 600 wide, 62 tall, r 24. */
-const BAR = { width: 600, row: 62, radius: 24, slot: { x: 32, y: 31 }, glyph: 20 };
-
-type Layout = {
-  width: number;
-  height: number;
-  /** Hero glyph: centre (also the paper's origin) and height. */
-  hero: { x: number; y: number; height: number };
-  /** Quick Bar frame's top left and its unit. */
-  bar: { x: number; y: number; u: number; width: number };
-};
-
-/** Clearance under the floating nav, in px. */
-const NAV_CLEARANCE = 84;
-
-/**
- * The glyph stands centred in the room between the nav and the caption row, as large as that
- * room allows. The caption's offsetTop ignores the scroll transform on the copy.
- */
-function measureLayout(stage: HTMLElement, frame: HTMLElement, caption: HTMLElement): Layout {
-  const box = stage.getBoundingClientRect();
-  const f = frame.getBoundingClientRect();
-  const width = box.width;
-  const height = box.height;
-  const u = Math.min(1, f.width / BAR.width);
-  const floor = caption.offsetTop - Math.min(28, height * 0.03);
-  const room = Math.max(180, floor - NAV_CLEARANCE);
-  return {
-    width,
-    height,
-    hero: {
-      x: width / 2,
-      y: Math.round(NAV_CLEARANCE + room / 2),
-      height: Math.round(Math.min(room * 0.92, width * 1.05, 660)),
-    },
-    bar: { x: f.left - box.left, y: f.top - box.top, u, width: f.width },
-  };
-}
-
 /** Hands the layout to CSS: the paper's origin and the still glyph's size follow it. */
-function shareLayout(view: HTMLElement, layout: Layout) {
+function shareLayout(view: HTMLElement, layout: HeroLayout) {
   view.style.setProperty("--ox", `${layout.hero.x}px`);
   view.style.setProperty("--oy", `${layout.hero.y}px`);
   view.style.setProperty("--gh", `${layout.hero.height}px`);
 }
 
 /**
- * The opening of the page. A live glass ƒ stands on engineering paper, bending it; scrolling
- * flies the ƒ into the Quick Bar while ⌥ Space is pressed, the bar grows out of it, the visitor's
- * scroll types an equation and the answer appears. Pressing ⌥ Space on the page jumps there.
+ * The opening of the page. The glass ƒ (drawn by GlyphConductor, which follows this stage's
+ * timeline) stands on engineering paper, bending it; scrolling flies it into the Quick Bar while
+ * ⌥ Space is pressed, the bar grows out of it, the visitor's scroll types an equation and the
+ * answer appears. Then the ƒ leaves the slot to travel the rest of the page. Pressing ⌥ Space on
+ * the page jumps to the answer.
  */
 export function HeroStage({ downloadHref, meta, example }: HeroStageProps) {
   const reduce = usePrefersReducedMotion();
@@ -121,19 +62,13 @@ export function HeroStage({ downloadHref, meta, example }: HeroStageProps) {
 function ScrollStage({ downloadHref, meta, example }: HeroStageProps) {
   const stageRef = useRef<HTMLElement>(null);
   const viewRef = useRef<HTMLDivElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
   const captionRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
-  const sceneRef = useRef<GlassScene | null>(null);
-  const layoutRef = useRef<Layout | null>(null);
-  const [live, setLive] = useState(false);
-  const [failed, setFailed] = useState(false);
   const [typed, setTyped] = useState(0);
   const unit = useMotionValue(1);
   const frameWidth = useMotionValue(BAR.width);
   const openHeight = useMotionValue(232);
-  const pageVisible = usePageVisible();
 
   const { scrollYProgress: p } = useScroll({
     target: stageRef,
@@ -164,7 +99,8 @@ function ScrollStage({ downloadHref, meta, example }: HeroStageProps) {
   const caption1Y = useTransform(p, [...T.caption1], [16, 0, 0, -16]);
   const caption2 = useTransform(p, [...T.caption2], [0, 1]);
   const caption2Y = useTransform(p, [...T.caption2], [16, 0]);
-  const markOpacity = useTransform(p, (v) => (v >= T.swap ? 1 : 0));
+  // The flat mark holds the slot while the glass is in it.
+  const markOpacity = useTransform(p, (v) => (v >= T.swap && v < T.release ? 1 : 0));
 
   // Bar size in px: a drop the size of the input row that grows into the full bar.
   const barWidth = useTransform([grow, unit, frameWidth], ([g, u, w]: number[]) =>
@@ -177,172 +113,31 @@ function ScrollStage({ downloadHref, meta, example }: HeroStageProps) {
     lerp((BAR.row / 2) * u, BAR.radius * u, g),
   );
 
-  const poseAt = useCallback((v: number): Pose | null => {
-    const layout = layoutRef.current;
-    if (!layout) return null;
-    const f = easeInOut(range(v, T.fly));
-    const { hero, bar } = layout;
-    const slotX = bar.x + BAR.slot.x * bar.u;
-    const slotY = bar.y + BAR.slot.y * bar.u;
-    const slotH = BAR.glyph * bar.u;
-    // An arc: the glyph lifts a little before it dives into the slot.
-    const arc = Math.sin(f * Math.PI) * -layout.height * 0.07;
-    const x = lerp(hero.x, slotX, f);
-    const y = lerp(hero.y, slotY, f) + arc;
-    // The glass keeps its size while the keys arrive, then dives into the slot.
-    const height = v >= T.swap ? 0 : lerp(hero.height, slotH, Math.pow(f, 1.8));
-    const g = easeInOut(range(v, T.grow));
-    const barCx = bar.x + lerp(BAR.row * bar.u, bar.width, g) / 2;
-    const barCy = bar.y + BAR.row * bar.u * 0.5 + range(v, T.open) * 70 * bar.u;
-    const glowX = f < 1 ? x : barCx;
-    const glowY = f < 1 ? y : barCy;
-    const glowRadius = lerp(
-      hero.height * 0.62,
-      Math.max(slotH * 6, bar.width * 0.62 * g),
-      easeOut(f),
-    );
-    return {
-      x,
-      y,
-      height,
-      spin: f * Math.PI * 2,
-      paper: 1 - range(v, T.copyOut),
-      glowX,
-      glowY,
-      glowRadius,
-      // At rest the glass throws only a little light behind itself; its shadow carries the colour.
-      glow: lerp(0.38, 0.85, easeOut(f)),
-    };
-  }, []);
-
-  const pushPose = useCallback(() => {
-    const pose = poseAt(p.get());
-    if (pose) sceneRef.current?.setPose(pose);
-  }, [p, poseAt]);
-
   useMotionValueEvent(p, "change", (v) => {
-    const scene = sceneRef.current;
-    if (scene) {
-      if (v < T.swap) scene.startLoop();
-      // Stop first, so the pose below paints one last frame without the glyph.
-      else scene.stop();
-    }
-    pushPose();
-    const n = example.input.length;
-    setTyped(Math.round(range(v, T.type) * n));
+    setTyped(Math.round(range(v, T.type) * example.input.length));
   });
 
   // Layout: measure the stage and the bar frame, and the open bar's natural height.
   useLayoutEffect(() => {
-    const stage = viewRef.current;
+    const view = viewRef.current;
     const frame = frameRef.current;
     const content = contentRef.current;
     const caption = captionRef.current;
-    if (!stage || !frame || !content || !caption) return;
+    if (!view || !frame || !content || !caption) return;
     const update = () => {
-      const layout = measureLayout(stage, frame, caption);
-      layoutRef.current = layout;
-      shareLayout(stage, layout);
+      const layout = measureHeroLayout(view, frame, caption);
+      shareLayout(view, layout);
       unit.set(layout.bar.u);
       frameWidth.set(layout.bar.width);
       openHeight.set(content.offsetHeight);
-      const scene = sceneRef.current;
-      if (scene) {
-        scene.setSize(layout.width, layout.height, Math.min(window.devicePixelRatio || 1, 1.75));
-        scene.setOrigin(layout.hero.x, layout.hero.y);
-      }
-      pushPose();
     };
     update();
     const observer = new ResizeObserver(update);
-    observer.observe(stage);
+    observer.observe(view);
     observer.observe(frame);
     observer.observe(caption);
     return () => observer.disconnect();
-  }, [pushPose, unit, frameWidth, openHeight]);
-
-  // The WebGL scene: loaded after hydration, themed from the page's own tokens.
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    const stage = viewRef.current;
-    if (!canvas || !stage) return;
-    let disposed = false;
-    let scene: GlassScene | null = null;
-    let themeObserver: MutationObserver | null = null;
-
-    (async () => {
-      try {
-        if (!hasFastWebGL()) {
-          setFailed(true);
-          return;
-        }
-        const { GlassScene } = await import("./glass-scene");
-        if (disposed) return;
-        scene = new GlassScene(canvas);
-        sceneRef.current = scene;
-        scene.onLost = () => setFailed(true);
-        const applyTheme = () => {
-          const styles = getComputedStyle(document.documentElement);
-          scene?.setTheme({
-            dark: document.documentElement.classList.contains("dark"),
-            ground: styles.getPropertyValue("--canvas").trim() || "#f4f5f7",
-            ink: styles.getPropertyValue("--ink").trim() || "#0e0f13",
-          });
-        };
-        applyTheme();
-        themeObserver = new MutationObserver(applyTheme);
-        themeObserver.observe(document.documentElement, {
-          attributes: true,
-          attributeFilter: ["class"],
-        });
-        const layout =
-          layoutRef.current ?? measureLayout(stage, frameRef.current!, captionRef.current!);
-        layoutRef.current = layout;
-        scene.setSize(layout.width, layout.height, Math.min(window.devicePixelRatio || 1, 1.75));
-        scene.setOrigin(layout.hero.x, layout.hero.y);
-        scene.onFirstFrame = () => setLive(true);
-        pushPose();
-        if (p.get() < T.swap) scene.startLoop();
-      } catch {
-        setFailed(true);
-      }
-    })();
-
-    return () => {
-      disposed = true;
-      themeObserver?.disconnect();
-      scene?.dispose();
-      sceneRef.current = null;
-    };
-  }, [p, pushPose]);
-
-  // Pause the render loop off screen and in background tabs.
-  useEffect(() => {
-    const stage = stageRef.current;
-    if (!stage) return;
-    const observer = new IntersectionObserver(([entry]) => {
-      const scene = sceneRef.current;
-      if (!scene) return;
-      if (entry?.isIntersecting && pageVisible && p.get() < T.swap) scene.startLoop();
-      else scene.stop();
-    });
-    observer.observe(stage);
-    return () => observer.disconnect();
-  }, [p, pageVisible]);
-
-  // The glass leans toward the pointer.
-  useEffect(() => {
-    const onMove = (event: PointerEvent) => {
-      const scene = sceneRef.current;
-      if (!scene || event.pointerType === "touch") return;
-      scene.setPointer(
-        (event.clientX / window.innerWidth) * 2 - 1,
-        (event.clientY / window.innerHeight) * 2 - 1,
-      );
-    };
-    window.addEventListener("pointermove", onMove, { passive: true });
-    return () => window.removeEventListener("pointermove", onMove);
-  }, []);
+  }, [unit, frameWidth, openHeight]);
 
   // ⌥ Space on the page does what it does on a Mac with Scalar: summons the Quick Bar.
   const summon = useCallback(() => {
@@ -368,24 +163,24 @@ function ScrollStage({ downloadHref, meta, example }: HeroStageProps) {
   const hasInput = typed > 0;
 
   return (
-    <section ref={stageRef} aria-label="Scalar" className="hero-stage relative">
-      <div ref={viewRef} className="hero-view sticky top-0 h-svh overflow-hidden">
-        {/* The paper, drawn by CSS until the scene paints it (and for good without WebGL). */}
+    <section
+      ref={stageRef}
+      aria-label="Scalar"
+      data-glyph-section="hero"
+      className="hero-stage relative"
+    >
+      <div
+        ref={viewRef}
+        data-glyph="hero-view"
+        className="hero-view sticky top-0 h-svh overflow-hidden"
+      >
+        {/* The paper. The glass bends a copy of it drawn in its own scene (glass-scene.ts). */}
         <m.div aria-hidden="true" style={{ opacity: copyOpacity }} className="hero-paper" />
-        {/* Without WebGL (or JavaScript) the glass's render stands in, with the same orange light.
-            Lazy, so it never loads while hidden behind a working scene. */}
-        <m.div
-          aria-hidden="true"
-          style={{ opacity: copyOpacity }}
-          className={`hero-still-glyph ${failed ? "" : "hero-still-glyph--standby"}`}
-        >
+        {/* Without JavaScript the glass's render stands in, with the same orange light. Lazy,
+            so it never loads while the live glass is on the page. */}
+        <div aria-hidden="true" className="hero-still-glyph hero-still-glyph--standby">
           <Image src={glyphImage} alt="" sizes="40vh" loading="lazy" className="h-full w-auto" />
-        </m.div>
-        <canvas
-          ref={canvasRef}
-          aria-hidden="true"
-          className={`absolute inset-0 size-full transition-opacity duration-700 ease-out ${live && !failed ? "opacity-100" : "opacity-0"}`}
-        />
+        </div>
         <m.div
           style={{ opacity: copyOpacity, y: copyY, filter: copyFilter }}
           className="absolute inset-0"
@@ -412,6 +207,7 @@ function ScrollStage({ downloadHref, meta, example }: HeroStageProps) {
         {/* The Quick Bar, at its real size. */}
         <div
           ref={frameRef}
+          data-glyph="hero-bar"
           className="qb-frame absolute top-[38svh] left-1/2 w-[min(600px,calc(100vw-32px))] -translate-x-1/2"
         >
           <div className="qb relative" aria-hidden="true">
@@ -531,22 +327,6 @@ function Caret() {
   return <span className="mx-1 h-26 w-[2px] shrink-0 rounded-full bg-orange" />;
 }
 
-/**
- * Whether the browser offers WebGL 2 on a GPU. Software renderers take seconds per glass frame,
- * so they get the still icon instead. `?software-gl` forces the scene, for headless screenshots.
- */
-function hasFastWebGL() {
-  if (new URLSearchParams(window.location.search).has("software-gl")) return true;
-  const probe = document.createElement("canvas");
-  const gl = probe.getContext("webgl2", { failIfMajorPerformanceCaveat: true });
-  if (!gl) return false;
-  // Not every browser flags software rendering as a caveat, so ask for the renderer's name too.
-  const info = gl.getExtension("WEBGL_debug_renderer_info");
-  const renderer = info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : "";
-  gl.getExtension("WEBGL_lose_context")?.loseContext();
-  return !/swiftshader|llvmpipe|softpipe|software|basic render/i.test(renderer);
-}
-
 type OpeningProps = {
   downloadHref: string;
   meta: string;
@@ -563,6 +343,7 @@ function Opening({ downloadHref, meta, onTry, ref }: OpeningProps) {
   return (
     <div
       ref={ref}
+      data-glyph="hero-caption"
       className="absolute inset-x-0 bottom-[max(28px,5svh)] mx-auto grid max-w-[1180px] items-end gap-x-12 gap-y-6 px-6 lg:grid-cols-[minmax(0,1fr)_28rem] xl:grid-cols-[1.2fr_1fr] xl:gap-x-16"
     >
       <h1 className="font-display text-[clamp(40px,5.2vw,80px)] leading-[0.95] font-semibold tracking-[-0.042em] text-ink">

@@ -66,7 +66,10 @@ export function NavFrame({ stars }: NavFrameProps) {
             href="/"
             className="flex shrink-0 items-center gap-2 rounded-full py-1 pr-2 font-display text-[18px] font-semibold tracking-[-0.02em] text-ink"
           >
-            <ScalarMark size={22} weight={1.2} tone="molten" />
+            {/* On the home page the travelling ƒ rests here while the visitor reads the questions. */}
+            <span data-glyph="nav-mark" className="grid size-[22px] place-items-center">
+              <ScalarMark size={22} weight={1.2} tone="molten" />
+            </span>
             Scalar
           </Link>
 

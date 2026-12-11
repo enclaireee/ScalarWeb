@@ -404,13 +404,131 @@ html:not(.js) [data-scrub] {
 }
 
 /* ---------------------------------------------------------------------------------------- */
+/* The travelling ƒ                                                                          */
+/* GlyphConductor draws one glass ƒ over the whole home page. Where it can't run (Reduce     */
+/* Motion, no JavaScript), each section's still render of the glyph shows instead.           */
+/* ---------------------------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  html.js .glyph-still {
+    visibility: hidden;
+  }
+}
+
+/* ---------------------------------------------------------------------------------------- */
+/* Answers: rows of math pass through the ƒ, typed on the right and solved on the left.      */
+/* ---------------------------------------------------------------------------------------- */
+
+.ans-stage {
+  height: 300svh;
+}
+
+html:not(.js) .ans-stage {
+  height: auto;
+}
+
+html:not(.js) .ans-view {
+  position: relative;
+  height: auto;
+  padding-block: 7rem;
+}
+
+/* The two copies of the rows meet behind the glass, crossing over in a soft band. */
+.ans-solved,
+.ans-typed {
+  --seam: 34px;
+}
+
+.ans-solved {
+  mask-image: linear-gradient(
+    to right,
+    #000 calc(50% - var(--seam)),
+    transparent calc(50% + var(--seam))
+  );
+}
+
+.ans-typed {
+  mask-image: linear-gradient(
+    to right,
+    transparent calc(50% - var(--seam)),
+    #000 calc(50% + var(--seam))
+  );
+}
+
+.ans-pill {
+  display: grid;
+  align-items: center;
+  justify-items: center;
+  height: 62px;
+  padding: 0 22px;
+  border-radius: 22px;
+}
+
+@media (min-width: 640px) {
+  .ans-pill {
+    height: 76px;
+    padding: 0 28px;
+    border-radius: 26px;
+  }
+}
+
+/* Typed: a flat field, like the input it came from. */
+.ans-pill--typed {
+  background: color-mix(in srgb, var(--sunken) 72%, transparent);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+
+/* Solved: a raised surface, lit from above. */
+.ans-pill--solved {
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  box-shadow:
+    inset 0 1px 0 var(--glass-rim),
+    inset 0 0 0 0.5px var(--glass-edge),
+    0 1px 2px var(--shadow-near),
+    0 14px 34px -16px var(--shadow-far);
+}
+
+/* The box of the ƒ's render (scalar-glyph-3d.png), standing over the seam. */
+.ans-lens {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  height: 114%;
+  aspect-ratio: 572 / 903;
+  translate: -50% -50%;
+  pointer-events: none;
+}
+
+.ans-lens .glyph-still {
+  filter: drop-shadow(-8px 12px 14px rgb(255 106 16 / 0.3));
+}
+
+/* ---------------------------------------------------------------------------------------- */
+/* Shortcuts: pinned while the ƒ hops from key to key.                                       */
+/* ---------------------------------------------------------------------------------------- */
+
+.keys-stage {
+  height: 260svh;
+}
+
+html:not(.js) .keys-stage {
+  height: auto;
+}
+
+html:not(.js) .keys-view {
+  position: relative;
+  height: auto;
+  padding-block: 7rem;
+}
+
+/* ---------------------------------------------------------------------------------------- */
 /* What's inside: the app's windows as layers in 3D, toured by scroll.                       */
 /* --w is the stage unit: every length in the scene is a multiple of it, resolved against   */
 /* the stage's own size (container units), so the scene keeps its shape at any size.         */
 /* ---------------------------------------------------------------------------------------- */
 
 .in-stage {
-  height: 620svh;
+  height: 560svh;
 }
 
 .in-space {
@@ -449,17 +567,36 @@ html:not(.js) [data-scrub] {
     0 calc(var(--w) * 0.05) calc(var(--w) * 0.11) calc(var(--w) * -0.035) rgba(20, 22, 32, 0.42);
   backface-visibility: hidden;
   will-change: transform, opacity;
+}
 
-  /* Depth fog: the ground's colour over the window, so far windows fade without turning clear. */
-  &::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    background: var(--canvas);
-    opacity: var(--fog, 0);
-    pointer-events: none;
-  }
+/* Depth fog: the ground's colour over a window, so far windows fade without turning clear. */
+.in-fog {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--canvas);
+  opacity: 0;
+  pointer-events: none;
+  will-change: opacity;
+}
+
+/* Where the ƒ stands on a window (the middle of its top edge), read by GlyphConductor. */
+.in-top {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 2px;
+  height: 2px;
+  margin-left: -1px;
+  pointer-events: none;
+}
+
+/* One stage unit long, so the conductor can size the ƒ to the scene. */
+.in-ruler {
+  position: absolute;
+  width: var(--w);
+  height: 0;
+  visibility: hidden;
 }
 
 .dark .in-layer {
@@ -469,14 +606,16 @@ html:not(.js) [data-scrub] {
     0 calc(var(--w) * 0.05) calc(var(--w) * 0.11) calc(var(--w) * -0.035) rgba(0, 0, 0, 0.75);
 }
 
-/* The glass ƒ, standing on the stack. Pivots on its foot so it can turn to face the camera. */
+/* Where the glass ƒ stands on the stack: the box of its render (scalar-glyph-3d.png), which
+   GlyphConductor reads to place the live glyph. Pivots on its foot to face the camera. */
 .in-glyph {
   position: absolute;
   top: 50%;
   left: 50%;
-  width: calc(var(--w) * 0.17);
+  width: calc(var(--w) * 0.15);
+  height: calc(var(--w) * 0.15 * var(--glyph-ratio, 1.58));
   transform-origin: 50% 100%;
-  filter: drop-shadow(0 calc(var(--w) * 0.02) calc(var(--w) * 0.03) rgba(232, 38, 26, 0.35));
+  pointer-events: none;
 }
 
 /* The light the ƒ throws onto the window beneath it. */

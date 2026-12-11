@@ -63,7 +63,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: BOOT_SCRIPT }} />
       </head>
-      <body className="flex min-h-dvh flex-col bg-canvas text-ink">
+      {/* No background on the body: the page's ground is on <html>, so the travelling ƒ's light
+          (GlyphConductor, behind all content) shows between the sections. */}
+      <body className="flex min-h-dvh flex-col text-ink">
         <a
           href="#main"
           className="fixed top-3 left-3 z-[60] -translate-y-20 rounded-full bg-surface px-4 py-2 text-[14px] font-medium text-ink shadow-md focus-visible:translate-y-0"

@@ -1,3 +1,6 @@
+import Image from "next/image";
+import plateDark from "@/assets/brand/scalar-plate-dark.png";
+import plateLight from "@/assets/brand/scalar-plate-light.png";
 import { AppIcon } from "@/components/brand/AppIcon";
 import { ButtonLink } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
@@ -5,6 +8,10 @@ import { formatMegabytes } from "@/lib/format";
 import { getLatestRelease } from "@/lib/github";
 import { LATEST_RELEASE_URL, REQUIREMENTS, SHORT_TAGLINE } from "@/lib/site";
 
+/**
+ * The close. The ƒ that travelled the page drops from the nav onto the app icon's plate and
+ * becomes the icon: what the visitor downloads. Without the live glass the finished icon shows.
+ */
 export async function Finale() {
   const release = await getLatestRelease();
   const meta = release
@@ -15,17 +22,38 @@ export async function Finale() {
     <section
       id="download"
       aria-labelledby="download-title"
-      className="relative isolate overflow-hidden px-6 pt-20 pb-36 text-center sm:pt-28 sm:pb-48"
+      data-glyph-section="finale"
+      className="relative isolate overflow-hidden px-6 pt-14 pb-20 text-center sm:pt-28 sm:pb-28"
     >
       <div data-reveal className="mx-auto w-fit">
         <div className="float">
-          <AppIcon size={208} className="drop-shadow-[0_36px_48px_rgba(255,106,16,0.32)]" />
+          <div
+            data-glyph="finale-plate"
+            className="relative size-[148px] drop-shadow-[0_36px_48px_rgba(255,106,16,0.32)] sm:size-[208px]"
+          >
+            <Image
+              src={plateLight}
+              alt=""
+              sizes="(min-width: 640px) 208px, 148px"
+              className="absolute inset-0 dark:hidden"
+            />
+            <Image
+              src={plateDark}
+              alt=""
+              sizes="(min-width: 640px) 208px, 148px"
+              className="absolute inset-0 hidden dark:block"
+            />
+            <AppIcon
+              size={208}
+              className="glyph-still absolute! inset-0 size-full! [&_img]:size-full"
+            />
+          </div>
         </div>
       </div>
       <h2
         id="download-title"
         data-reveal
-        className="mx-auto mt-12 max-w-[12ch] text-[clamp(44px,7vw,96px)] leading-[0.98] font-semibold tracking-[-0.045em] text-ink"
+        className="mx-auto mt-10 max-w-[12ch] text-[clamp(44px,7vw,96px)] leading-[0.98] font-semibold tracking-[-0.045em] text-ink sm:mt-12"
       >
         {SHORT_TAGLINE}
       </h2>

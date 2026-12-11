@@ -4,10 +4,11 @@ The website for [Scalar](https://github.com/enclaireee/Scalar), the open-source 
 symbolic math and engineering. It has two jobs: to present the brand, and to get people to
 download the app with as little friction as possible.
 
-- `/`: the home page, told in scroll: a live 3D glass ƒ that flies into the Quick Bar as ⌥ and
-  Space press, a wall of real answers, a Workbench whose Bode plot draws itself and follows an
-  edited value, what's inside the app (a 3D fly-through of its real windows), the facts, the
-  shortcuts, common questions and a download close
+- `/`: the home page, told in scroll and carried by one live 3D glass ƒ that travels through
+  every section: it flies into the Quick Bar as ⌥ and Space press, turns typed input into answers
+  as a lens, draws a Workbench's Bode plot and finds its −3 dB point, stands on each of the app's
+  real windows in a 3D fly-through, walks beside the facts, presses the shortcuts, and lands on
+  the app icon at the download close
 - `/download`: the latest release with size and SHA-256, requirements, install steps (including
   the Gatekeeper “Open Anyway” step), checksum verification, updating and building from source
 - `/changelog`: `CHANGELOG.md` from the Scalar repository, rendered with version anchors
@@ -20,18 +21,19 @@ renderer and notes for applying it to the app.
 ## Stack
 
 - Next.js 16 (App Router, Cache Components, Turbopack) and React 19, in strict TypeScript.
-  Pages are Server Components. Client code is limited to the scroll scenes (hero, answer rows,
-  Workbench, statement), copy buttons, the nav and the theme controls (a light/dark switch in the
+  Pages are Server Components. Client code is limited to the travelling ƒ and the scroll scenes (hero,
+  answers, Workbench, what's inside, statement, shortcuts), copy buttons, the nav and the theme controls (a light/dark switch in the
   header that reveals the new appearance with a View Transition, and System/Light/Dark in the
   phone menu).
-- three.js for the hero's glass ƒ (`src/components/hero/glass-scene.ts`): a physical
+- three.js for the travelling glass ƒ (`src/components/glyph/glass-scene.ts`), drawn on one
+  fixed transparent canvas over the page and steered by `src/components/glyph/journey.ts`: a physical
   transmission material with dispersion and attenuation, lit by a `RoomEnvironment`, in front of
   a backdrop shader that paints the page ground, the glass's light and the engineering paper it
   stands on (24px squares, a heavier line every fifth, axes through the glyph), so the glyph
   refracts the grid, and casts its own soft orange shadow onto it. CSS draws the same paper
   (`.hero-paper`) until the scene paints. It is loaded after hydration, paused off screen, and
   skipped on software WebGL (the rendered glyph, `src/assets/brand/scalar-glyph-3d.png`, stands
-  in). Add `?software-gl` to the URL to force
+  in, following the same route). Add `?software-gl` to the URL to force
   it, for headless screenshots.
 - Tailwind CSS v4. The brand tokens live in `src/styles/tokens.css` as CSS variables; the
   Liquid Glass utilities (`glass`, `glass-chip`), buttons and keycaps are in
@@ -141,8 +143,9 @@ src/
   app/                 Routes, metadata, sitemap, robots, icons and Open Graph images
   components/
     brand/             ƒ mark and the rendered app icon
-    hero/              The glass scene (three.js) and the pinned ⌥ Space → Quick Bar story
-    answers/           The wall of typed inputs and their typeset answers
+    glyph/             The travelling ƒ: glass scene (three.js), its route and the conductor
+    hero/              The pinned ⌥ Space → Quick Bar story
+    answers/           The prism: typed inputs drift through the ƒ and leave as answers
     workbench/         The Workbench window, its scratchpad and the live Bode plot
     download/          Download card, platform note, install steps
     changelog/         Inline Markdown renderer

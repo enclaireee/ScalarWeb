@@ -20,7 +20,7 @@ THESIS: Scalar is a drop of liquid glass that answers. The page shows the app wo
 
 OWN-WORLD: Porcelain white (graphite at night) under one warm light. The only colour is molten glass: amber to orange to ember, living in the 3D glass ƒ, the caret, the plot trace and the light it casts. UI is clear Liquid Glass: capsules, squircles, specular top rims, soft offset shadows, no borders. Funnel Display for words, KaTeX for math.
 
-STORY: The visitor sees the glass ƒ, scrolls, watches ⌥ Space summon the Quick Bar and an integral answer itself, sees seven kinds of math solved, a Bode plot draw its own −3 dB point, a Workbench recompute as R changes, then downloads.
+STORY: The visitor sees the glass ƒ, scrolls, watches ⌥ Space summon the Quick Bar and an integral answer itself; then the same ƒ carries the page: it becomes the lens that turns typed input into answers, the pen that draws a Bode plot to its −3 dB point while a Workbench recomputes as R changes, stands on each of the app's real windows, walks beside the facts, presses each shortcut, docks in the nav, and lands on the app icon by the download button.
 
 FIRST VIEWPORT: Full-bleed porcelain stage. The live 3D glass ƒ, about 46vh tall, centred, turning slowly with the pointer and casting an orange caustic. "Scalar" in Funnel Display at about 120px beneath, one line "Math, one keystroke away.", then a graphite "Download for Mac" capsule with version, size and requirements under it. The floating glass nav sits on top.
 
@@ -31,6 +31,10 @@ FINISH: "unreviewed and undocumented is unfinished; this build ends with the fin
 ## Signature interaction
 
 A pinned stage: the 3D ƒ shrinks into the Quick Bar's icon slot while ⌥ and Space press, the glass capsule grows out of it, and the visitor's scroll types `int_0^pi sin(x) dx` letter by letter until the answer 2 appears.
+
+## Travelling ƒ (remake, 2026-12)
+
+One persistent glass ƒ, one fixed canvas, with a role in every section after the hero (see DESIGN.md, "The travelling ƒ"). The hero and Quick Bar story are unchanged; answers, Workbench, What's inside, statement, shortcuts and finale were redesigned around it. Reduce Motion shows a still ƒ per section; no JavaScript collapses every pinned stage.
 
 ## Open decisions
 

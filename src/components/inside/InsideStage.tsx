@@ -12,6 +12,8 @@ import {
 import Image, { type StaticImageData } from "next/image";
 import { useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { glideTo } from "@/components/motion/SmoothScroll";
+import { clamp01, range } from "@/components/glyph/pose";
+import { T, focusAt, progressOf, tiltAt } from "./timeline";
 import { Keycap } from "@/components/ui/Keycap";
 
 export type Chapter = {
@@ -30,55 +32,24 @@ type StageProps = { chapters: Chapter[]; intro: string; glyph: StaticImageData }
 
 /*
  * "What's inside", as one camera move. The section opens on an exploded view of the app: its
- * windows stacked as layers, seen from above, with the glass ƒ standing on top. Scrolling turns
- * the stack to face the visitor and the camera dives through it, one window per feature, while
- * the copy beside it follows. Upcoming windows wait up and to the right, fading into the ground;
- * the one just shown passes the camera and falls away.
+ * windows stacked as layers, seen from above, with the glass ƒ (drawn by GlyphConductor) standing
+ * on top. Scrolling turns the stack to face the visitor and the camera moves through it, one
+ * window per feature, while the copy beside it follows. The ƒ rides the window in front, hopping
+ * onto each one as it comes forward. Upcoming windows wait up and to the right, fading into the
+ * ground; the one just shown tips toward the visitor and drops away.
  *
- * Every pose is a pure function of scroll progress, so scrolling back replays it exactly.
- * Lengths are in --w (the stage unit, set in CSS from the stage's container size), so the
- * scene keeps its proportions at every size.
+ * Every pose is a pure function of scroll progress, so scrolling back replays it exactly. Only
+ * transform and opacity change while scrolling (no blur, no custom properties), so the browser
+ * composites every frame without repainting the windows. Lengths are in --w (the stage unit, set
+ * in CSS from the stage's container size), so the scene keeps its proportions at every size.
  */
 
-/* Choreography, as fractions of the section's scroll distance. */
-const T = {
-  introOut: [0.07, 0.14],
-  tilt: [0.05, 0.22],
-  copyIn: [0.16, 0.23],
-  railIn: [0.18, 0.24],
-  chapters: [0.24, 0.97],
-} as const;
-/** Share of each chapter-to-chapter span spent holding still at either end. */
-const HOLD = 0.22;
-
-const clamp01 = (t: number) => Math.min(1, Math.max(0, t));
-const range = (p: number, [a, b]: readonly [number, number]) => clamp01((p - a) / (b - a));
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
-const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const r3 = (n: number) => Math.round(n * 1000) / 1000;
 
-/** Which window is in focus: integers hold, fractions are the camera between two windows. */
-function focusAt(p: number, n: number) {
-  if (n < 2) return 0;
-  const u = range(p, T.chapters) * (n - 1);
-  const i = Math.min(n - 2, Math.floor(u));
-  return i + easeInOut(clamp01((u - i - HOLD) / (1 - 2 * HOLD)));
-}
-
-/** The scroll progress at which chapter `i` is in focus and still. */
-function progressOf(i: number, n: number) {
-  if (n < 2) return T.chapters[0];
-  const [a, b] = T.chapters;
-  const span = (b - a) / (n - 1);
-  return a + span * i + (i === 0 ? 0 : span * HOLD * 0.5);
-}
-
-/** How far the stack has turned from the exploded view (0) to facing the camera (1). */
-const tiltAt = (p: number) => easeInOut(range(p, T.tilt));
-
 /**
- * Position and turn (in --w and degrees), opacity, blur in px, and fog: how far the window has
- * faded into the ground while staying opaque.
+ * Position and turn (in --w and degrees), opacity, and fog: how far the window has faded into
+ * the ground while staying opaque.
  */
 type Pose = {
   x: number;
@@ -87,7 +58,6 @@ type Pose = {
   rx: number;
   ry: number;
   o: number;
-  blur: number;
   fog: number;
 };
 
@@ -101,7 +71,6 @@ function stackPose(i: number, n: number): Pose {
     rx: 0,
     ry: 0,
     o: 1,
-    blur: 0,
     fog: 0,
   };
 }
@@ -111,27 +80,24 @@ function divePose(d: number): Pose {
   if (d >= 0) {
     // Waiting windows stay opaque and sink into the ground's colour, so none shows through another.
     return {
-      x: d * 0.42,
-      y: -d * 0.11,
-      z: -d * 0.95,
+      x: d * 0.34,
+      y: -d * 0.1,
+      z: -d * 0.8,
       rx: 0,
-      ry: -Math.min(d, 2.5) * 9,
-      o: clamp01(1 - (d - 1.5) * 1.6),
-      blur: 0,
-      fog: Math.min(0.9, d * 0.5),
+      ry: -Math.min(d, 2.5) * 8,
+      o: clamp01(1 - (d - 1.6) * 1.4),
+      fog: Math.min(0.88, d * 0.48),
     };
   }
-  // The window just shown passes under the camera: it stays solid, tips toward the visitor and
-  // drops out of the frame, fading only once it is mostly gone.
+  // The window just shown tips toward the visitor and drops out of the frame, fading as it goes.
   const e = -d;
   return {
-    x: -e * 0.22,
-    y: e * 1.05,
-    z: e * 0.8,
-    rx: -e * 34,
-    ry: e * 5,
-    o: clamp01(1 - (e - 0.28) * 3.6),
-    blur: e * 8,
+    x: -e * 0.16,
+    y: e * 0.95,
+    z: e * 0.55,
+    rx: -e * 28,
+    ry: e * 4,
+    o: clamp01(1 - (e - 0.2) * 2.2),
     fog: 0,
   };
 }
@@ -147,7 +113,6 @@ function layerPose(i: number, n: number, p: number): Pose {
     rx: lerp(a.rx, b.rx, t),
     ry: lerp(a.ry, b.ry, t),
     o: lerp(a.o, b.o, t),
-    blur: lerp(a.blur, b.blur, t),
     fog: lerp(a.fog, b.fog, t),
   };
 }
@@ -201,26 +166,25 @@ export function InsideStage({ chapters, intro, glyph }: StageProps) {
     ].join(" ");
   });
 
-  // The glass ƒ stands on the top layer, turned to face the camera, and lifts away as the dive starts.
+  // Where the glass ƒ stands on the top layer, turned to face the camera: an empty box the
+  // conductor reads to place the live glyph (which steps off onto the first window as the
+  // stack turns).
   const top = stackPose(0, n);
   const glyphTransform = useTransform([p, tiltX, tiltY], ([v, tx, ty]: number[]) => {
     const t = tiltAt(v!);
     const follow = t * 3.5;
-    const lift = easeInOut(clamp01(t * 1.6));
     return [
       "translate(-50%, -100%)",
-      place(top.x, top.y - lift * 0.1, top.z + 0.01 + lift * 0.7),
+      place(top.x, top.y, top.z + 0.01),
       `rotateZ(${r3(-lerp(WORLD.rz, 0, t))}deg)`,
       `rotateY(${r3(-tx! * follow * 1.3)}deg)`,
       `rotateX(${r3(-(lerp(WORLD.rx, 0, t) - ty! * follow))}deg)`,
     ].join(" ");
   });
-  const glyphOpacity = useTransform(p, (v) => 1 - clamp01(tiltAt(v) * 2.2));
   const glowOpacity = useTransform(p, (v) => 1 - clamp01(tiltAt(v) * 3));
 
   const introOpacity = useTransform(p, [...T.introOut], [1, 0]);
   const introY = useTransform(p, [...T.introOut], [0, -28]);
-  const introBlur = useTransform(p, [...T.introOut], ["blur(0px)", "blur(8px)"]);
   const railOpacity = useTransform(p, [...T.railIn], [0, 1]);
   // Out of reach (and out of the tab order) until it can be seen.
   const railVisibility = useTransform(railOpacity, (o) => (o < 0.02 ? "hidden" : "visible"));
@@ -231,6 +195,7 @@ export function InsideStage({ chapters, intro, glyph }: StageProps) {
       ref={sectionRef}
       id="features"
       aria-labelledby="features-title"
+      data-glyph-section="inside"
       className="in-scroll in-stage relative"
     >
       <div
@@ -240,6 +205,7 @@ export function InsideStage({ chapters, intro, glyph }: StageProps) {
       >
         <div aria-hidden="true" className="in-space">
           <div className="in-camera">
+            <span data-glyph="in-ruler" className="in-ruler" />
             <m.div className="in-world" style={{ transform: world }}>
               <m.div
                 className="in-glow"
@@ -252,17 +218,15 @@ export function InsideStage({ chapters, intro, glyph }: StageProps) {
                 <Layer key={chapter.id} chapter={chapter} index={index} n={n} progress={p} />
               ))}
               <m.div
+                data-glyph="in-stand"
                 className="in-glyph"
-                style={{ opacity: glyphOpacity, transform: glyphTransform }}
-              >
-                <Image
-                  src={glyph}
-                  alt=""
-                  sizes="(min-width: 1024px) 220px, 34vw"
-                  draggable={false}
-                  className="h-auto w-full select-none"
-                />
-              </m.div>
+                style={
+                  {
+                    transform: glyphTransform,
+                    "--glyph-ratio": glyph.height / glyph.width,
+                  } as unknown as CSSProperties
+                }
+              />
             </m.div>
           </div>
         </div>
@@ -271,7 +235,7 @@ export function InsideStage({ chapters, intro, glyph }: StageProps) {
           <div className="grid">
             <m.div
               className="col-start-1 row-start-1 self-end lg:self-center"
-              style={{ opacity: introOpacity, y: introY, filter: introBlur }}
+              style={{ opacity: introOpacity, y: introY }}
             >
               <h2
                 id="features-title"
@@ -339,10 +303,6 @@ function Layer({
     return `translate(-50%, -50%) ${place(pose.x, pose.y, pose.z)} rotateX(${r3(pose.rx)}deg) rotateY(${r3(pose.ry)}deg)`;
   });
   const opacity = useTransform(progress, (v) => r3(layerPose(index, n, v).o));
-  const filter = useTransform(progress, (v) => {
-    const blur = layerPose(index, n, v).blur;
-    return blur < 0.2 ? "none" : `blur(${r3(blur)}px)`;
-  });
   const fog = useTransform(progress, (v) => r3(layerPose(index, n, v).fog));
   const ratio = chapter.image.height / chapter.image.width;
   // The window's corner radius in the screenshot (46 px at 2×), kept at any size.
@@ -356,10 +316,8 @@ function Layer({
           "--ratio": ratio,
           "--radius": radius,
           zIndex: n - index,
-          "--fog": fog,
           transform,
           opacity,
-          filter,
         } as unknown as CSSProperties
       }
     >
@@ -370,6 +328,11 @@ function Layer({
         draggable={false}
         className="block h-full w-full select-none"
       />
+      {/* Depth fog: the ground's colour over the window, so far windows fade without turning
+          clear. Its own layer, so only its opacity changes. */}
+      <m.span className="in-fog" style={{ opacity: fog }} />
+      {/* Where the ƒ stands on this window: the middle of its top edge. */}
+      <span data-glyph="in-top" data-index={index} className="in-top" />
     </m.div>
   );
 }
@@ -392,14 +355,13 @@ function ChapterCopy({
     return index === 0 ? Math.min(near, range(v!, T.copyIn)) : near;
   });
   const y = useTransform([focus, progress], ([f, v]: number[]) => {
-    const offset = (index - f!) * 44;
+    const offset = (index - f!) * 36;
     return index === 0 ? offset + (1 - range(v!, T.copyIn)) * 28 : offset;
   });
-  const filter = useTransform(presence, (o) => (o > 0.98 ? "none" : `blur(${r3((1 - o) * 10)}px)`));
   return (
     <m.article
       aria-labelledby={`inside-${chapter.id}`}
-      style={{ opacity: presence, y, filter }}
+      style={{ opacity: presence, y }}
       className={`col-start-1 row-start-1 self-end lg:self-center ${active ? "" : "pointer-events-none"}`}
     >
       <ChapterText chapter={chapter} headingId={`inside-${chapter.id}`} />

@@ -11,6 +11,7 @@ import {
 import { useId, useRef, useState, type ReactNode } from "react";
 import { usePrefersReducedMotion } from "@/components/motion/hooks";
 import { Icon } from "@/components/ui/Icon";
+import { DECADES, H, MAG, PHASE, T, W, magY, phaseY, xAt } from "./timeline";
 
 export type Edit = {
   /** What is typed after `R = `. */
@@ -23,38 +24,10 @@ export type Edit = {
 
 type StageProps = { edits: Edit[]; capacitorHtml: string };
 
-/* Scroll choreography, as fractions of the section's scroll distance. */
-const T = {
-  enter: [0, 0.12],
-  lines: [0.07, 0.1, 0.13, 0.16],
-  magnitude: [0.19, 0.38],
-  phase: [0.25, 0.43],
-  marker: [0.38, 0.43],
-  caption1: [0, 0.06, 0.44, 0.49],
-  caption2: [0.5, 0.55],
-  /** Select the value, type the new one, let the plot follow. */
-  edits: [
-    { select: 0.53, swap: 0.565, settle: 0.64 },
-    { select: 0.71, swap: 0.745, settle: 0.82 },
-  ],
-} as const;
-
 const clamp01 = (t: number) => Math.min(1, Math.max(0, t));
 const range = (p: number, [a, b]: readonly [number, number]) => clamp01((p - a) / (b - a));
 const ease = (t: number) => 1 - Math.pow(1 - t, 4);
-
-/* Plot geometry, in SVG units. 10 Hz to 100 kHz; magnitude +6…−62 dB; phase +8…−98°. */
-const W = 560;
-const MAG = { top: 0, height: 172, max: 6, min: -62 };
-const PHASE = { top: 204, height: 96, max: 8, min: -98 };
-const H = PHASE.top + PHASE.height;
-const DECADES = { from: 1, to: 5 };
 const SAMPLES = 120;
-
-const xAt = (logF: number) => ((logF - DECADES.from) / (DECADES.to - DECADES.from)) * W;
-const magY = (db: number) => MAG.top + ((MAG.max - db) / (MAG.max - MAG.min)) * MAG.height;
-const phaseY = (deg: number) =>
-  PHASE.top + ((PHASE.max - deg) / (PHASE.max - PHASE.min)) * PHASE.height;
 const r1 = (n: number) => Math.round(n * 10) / 10;
 
 /** A first-order low-pass, 1/(1 + s/ωc), sampled across the plot. */
@@ -89,6 +62,7 @@ function ScrollWorkbench(props: StageProps) {
       ref={sectionRef}
       id="workbench"
       aria-labelledby="workbench-title"
+      data-glyph-section="workbench"
       className="wb-stage relative h-[380svh]"
     >
       <div className="wb-view sticky top-0 isolate flex h-svh flex-col items-center justify-center overflow-hidden px-3 sm:px-6">
@@ -118,6 +92,7 @@ function Scene({
   still = false,
 }: StageProps & { progress: MotionValue<number>; still?: boolean }) {
   const gradientId = useId();
+  const magnitudeRef = useRef<SVGPathElement>(null);
   const [state, setState] = useState({ edit: 0, selecting: false });
   const [cutoff, setCutoff] = useState(Math.round(edits[0]!.fc));
 
@@ -163,8 +138,12 @@ function Scene({
   const magnitudeDraw = useTransform(p, [...T.magnitude], [0, 1]);
   const phaseDraw = useTransform(p, [...T.phase], [0, 1]);
   const areaOpacity = useTransform(p, [T.magnitude[0], T.magnitude[0] + 0.06], [0, 1]);
-  // The fill follows the pen: arc length and x run nearly together on this curve.
-  const drawnWidth = useTransform(magnitudeDraw, (d) => d * W);
+  // The fill follows the pen: up to the point the stroke has reached.
+  const drawnWidth = useTransform(magnitudeDraw, (d) => {
+    const path = magnitudeRef.current;
+    if (!path || d <= 0 || d >= 1) return d * W;
+    return path.getPointAtLength(d * path.getTotalLength()).x;
+  });
   const magnitudePath = useTransform(fc, (f) => curve(f, "magnitude"));
   const phasePath = useTransform(fc, (f) => curve(f, "phase"));
   const areaPath = useTransform(fc, (f) => curve(f, "area"));
@@ -260,6 +239,7 @@ function Scene({
             <div className="relative">
               <svg
                 viewBox={`0 0 ${W} ${H}`}
+                data-glyph="wb-plot"
                 className="block h-auto w-full overflow-visible"
                 aria-hidden="true"
                 focusable="false"
@@ -321,6 +301,8 @@ function Scene({
                   style={{ opacity: areaOpacity }}
                 />
                 <m.path
+                  ref={magnitudeRef}
+                  data-glyph="wb-magnitude"
                   d={magnitudePath}
                   fill="none"
                   stroke={`url(#${gradientId}-stroke)`}
@@ -347,6 +329,7 @@ function Scene({
                     strokeDasharray="2 4"
                   />
                   <m.circle
+                    data-glyph="wb-marker"
                     cx={markerX}
                     cy={magY(-3)}
                     r="6.5"
@@ -365,7 +348,8 @@ function Scene({
                 </m.g>
               </svg>
 
-              {/* Labels in HTML so they stay crisp at any size. */}
+              {/* Labels in HTML so they stay crisp at any size. The −3 dB label sits to the left
+                  of its point: the ƒ stands on the point, rising up and to the right of it. */}
               <m.span
                 aria-hidden="true"
                 style={{
@@ -373,7 +357,7 @@ function Scene({
                   top: `${(magY(-3) / H) * 100}%`,
                   opacity: markerOpacity,
                 }}
-                className="absolute -translate-x-1/2 -translate-y-[calc(100%+14px)] rounded-full bg-ink px-2.5 py-1 text-[12px] font-semibold whitespace-nowrap text-canvas tabular-nums sm:text-[13px]"
+                className="absolute -translate-x-[calc(100%+14px)] -translate-y-1/2 rounded-full bg-ink px-2.5 py-1 text-[12px] font-semibold whitespace-nowrap text-canvas tabular-nums sm:text-[13px]"
               >
                 −3 dB · {cutoff} Hz
               </m.span>

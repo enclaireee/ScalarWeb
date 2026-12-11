@@ -1,4 +1,5 @@
 import { AnswerSection } from "@/components/answers/AnswerSection";
+import { GlyphConductor } from "@/components/glyph/GlyphConductor";
 import { HeroSection } from "@/components/hero/HeroSection";
 import { InsideSection } from "@/components/inside/InsideSection";
 import { Finale } from "@/components/sections/Finale";
@@ -28,6 +29,7 @@ export default async function HomePage() {
       <Shortcuts />
       <Questions />
       <Finale />
+      <GlyphConductor />
     </>
   );
 }

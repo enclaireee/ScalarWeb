@@ -106,6 +106,13 @@ the product proves itself through replicas of its own surfaces (the Quick Bar, t
 Bode plots) driven by the visitor's scroll. Each demo is followed by a short, plain explanation
 in Funnel Sans: a sentence or two per idea, never a wall of text.
 
+The drop travels. One glass ƒ crosses the whole home page and has a job in every section, so the
+page reads as one continuous object rather than a stack of demos: it stands in the hero, pours
+into the Quick Bar's slot, becomes the lens between typed input and answer, draws the Bode curve
+like a pen and finds its −3 dB point, stands on each window of the tour, hops beside the facts and
+presses the shortcuts, docks in the nav as the mark, and comes to rest on the app icon at the
+close. See [The travelling ƒ](#the-travelling-ƒ).
+
 **Key Characteristics:**
 
 - One colour, used as material: molten glass, never a flat brand fill on large areas.
@@ -178,14 +185,15 @@ needs a paragraph, show it instead.
 
 ## Layout
 
-Full-bleed, centred stages. The home page is a sequence of pinned scroll scenes (hero 420svh,
-Workbench 380svh, What's inside 620svh) separated by free-scrolling sections with 112–160px of vertical breathing room.
+Full-bleed, centred stages. The home page is a sequence of pinned scroll scenes (hero 420svh, answers
+300svh, Workbench 380svh, What's inside 560svh, shortcuts 260svh) separated by free-scrolling sections with 112–160px of vertical breathing room.
 Content columns cap at 960–1180px; reading text caps at ~68ch. On phones every scene keeps the
 same story at full width with 12–24px gutters; the glass replicas scale by container units
 (`.qb` sizes in units of `min(1px, 100cqi/600)`).
 
 Without JavaScript the pinned scenes collapse to their finished state at natural height; with
-Reduce Motion they render still, unpinned.
+Reduce Motion they render still, unpinned, and each section shows a still ƒ where the travelling
+one would stop.
 
 ## Elevation & Depth
 
@@ -250,20 +258,52 @@ bottom: the promise bottom left; the description, Download, "Try it ⌥ Space" (
 Bar demo) and the release line bottom right. Phones stack the caption under the glyph. No
 wordmark (the nav carries the name) and no haze.
 
+### The travelling ƒ
+
+One glass ƒ, drawn by one fixed transparent WebGL canvas above the page and below the nav
+(`src/components/glyph/`). Each section marks where the ƒ goes with `data-glyph` anchors; the
+journey (`journey.ts`) gives every section a stop with a scroll range and a pose read from those
+anchors' live positions, and between stops the ƒ travels on a short arc with one full turn,
+scaling in log space so it never looks like it is zooming. The backdrop behind the glass is drawn
+only into its transmission buffer, so it refracts the ground, paper and light while the canvas
+stays clear and the page shows through. Its warm light is a DOM glow behind all content.
+
+| Section       | The ƒ's role                                                                  |
+| ------------- | ----------------------------------------------------------------------------- |
+| Hero          | Stands on the engineering paper, then pours into the Quick Bar's slot         |
+| Answers       | The lens: typed input slides in from the right and leaves it typeset          |
+| Workbench     | A pen that draws the magnitude curve, then slides back to the −3 dB marker    |
+| What's inside | Stands on the top window, then hops from window to window as the camera dives |
+| Statement     | Walks down the right lane beside the four facts, rocking as it goes           |
+| Shortcuts     | Hops onto each key combination and presses it                                 |
+| Nav           | Docks into the mark                                                           |
+| Finale        | Comes to rest on the app icon's plate                                         |
+
+Without fast WebGL (software renderer or none) a sprite of the rendered glyph follows the same
+route. With Reduce Motion nothing travels: each section shows a `glyph-still` image instead.
+
 ### Quick Bar (signature)
 
 The app's floating bar at its real geometry (600 × 62, radius 24): molten ƒ in the slot, input
 in the system face with an orange caret, typeset results below, action pills and the RAD|j chip.
 In the hero it grows out of a single drop as ⌥ and Space press.
 
+### Answers (the prism)
+
+Three rows of real examples drift left through the ƒ, which stands in the middle as a lens: right
+of it each row is what you type (monospace, on a recessed well), left of it the same row is
+Scalar's typeset answer on raised glass. Both copies share widths, so a pill turns into its answer
+as it crosses the glass. Screen readers get one plain list of the examples.
+
 ### What's inside (3D tour)
 
 The app's real windows (Quick Bar, Bode plot, Workbench, History, Settings), cut from the v1.1.2
 screenshots with their own corner radius, laid out in CSS 3D. It opens on an exploded view: the
-windows stacked as layers seen from above, the glass ƒ standing on the top one and throwing its
-light onto it. Scrolling turns the stack to face the visitor, then the camera dives through it
+windows stacked as layers seen from above, the travelling ƒ standing on the top one and throwing
+its light onto it. Scrolling turns the stack to face the visitor, then the camera dives through it
 one window per feature, with the feature's copy beside it and a five-step rail that jumps to
-each. Waiting windows sit up and to the right under depth fog (the ground's colour laid over
+each; the ƒ hops to the top edge of each window as it comes into focus. Motion is
+transform and opacity only (no animated blur), with a single fog layer. Waiting windows sit up and to the right under depth fog (the ground's colour laid over
 them, so they stay opaque and never show through each other); the window just shown tips toward
 the visitor and drops out of frame. Every length is a multiple of the stage unit `--w`, resolved
 in container units, so the scene keeps its shape at any size. Reduce Motion and no JavaScript get
@@ -272,6 +312,7 @@ a still list of the same windows.
 ### Keycaps
 
 Glass-topped keys with a real side, sized by their legend (2.5em tall); scroll can press them.
+In the shortcuts section the ƒ lands on each combination in turn and its keys sink under it.
 
 ### Workbench window
 

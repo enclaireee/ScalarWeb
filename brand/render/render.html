@@ -17,6 +17,8 @@
     <script type="module">
       /*
        * Renders Scalar's app icon and mark in WebGL. Query: ?variant=light|dark|mark&size=1024
+       * Add &plate=1 for the plate alone, without the glyph and its light: the website's finale
+       * lands the live glass ƒ on it.
        * Run with `node brand/render/render.mjs` (Playwright), which writes PNGs into brand/.
        */
       import * as THREE from "three";
@@ -81,6 +83,7 @@
         },
       };
       const plate = PLATES[variant];
+      const plateOnly = q.get("plate") === "1";
       const SCALE = variant === "mark" ? 1.62 : 1.14;
 
       function canvasTexture(draw, size = 1024) {
@@ -126,7 +129,9 @@
         );
         mesh.position.z = -120;
         scene.add(mesh);
+      }
 
+      if (plate.top && !plateOnly) {
         // The glyph's shadow and the orange light it throws through itself, on the plate's face.
         const path = new Path2D(GLYPH_PATH);
         const light = canvasTexture((g) => {
@@ -156,7 +161,7 @@
         );
         decal.position.z = -63;
         scene.add(decal);
-      } else {
+      } else if (!plate.top) {
         // The mark alone still needs something behind it to bend: a soft porcelain backdrop that the
         // page later removes with the alpha channel would tint it, so render against a light card.
         const back = new THREE.Mesh(
@@ -179,7 +184,7 @@
       glyph.scale.setScalar(SCALE);
       glyph.position.z = 50;
       glyph.rotation.set(-0.05, 0.14, 0);
-      scene.add(glyph);
+      if (!plateOnly) scene.add(glyph);
 
       const key = new THREE.DirectionalLight("#ffffff", 2.4);
       key.position.set(-600, 900, 1400);

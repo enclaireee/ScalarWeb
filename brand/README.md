@@ -12,13 +12,15 @@ reads as glass, light or a stroke, never as a large flat fill.
 
 ## Files
 
-| File                    | What it is                                                          |
-| ----------------------- | ------------------------------------------------------------------- |
-| `scalar-icon-light.png` | App icon, 1024 px, porcelain plate (the default icon)               |
-| `scalar-icon-dark.png`  | App icon, 1024 px, graphite plate (dark appearance, social cards)   |
-| `render/render.html`    | The three.js scene: squircle plate, glass ƒ, its shadow and caustic |
-| `render/glyph.mjs`      | ƒ geometry (from `docs/brand/app-icon.svg`) and the glass materials |
-| `render/render.mjs`     | Renders both PNGs with headless Chromium                            |
+| File                     | What it is                                                                   |
+| ------------------------ | ---------------------------------------------------------------------------- |
+| `scalar-icon-light.png`  | App icon, 1024 px, porcelain plate (the default icon)                        |
+| `scalar-icon-dark.png`   | App icon, 1024 px, graphite plate (dark appearance, social cards)            |
+| `scalar-plate-light.png` | The porcelain plate alone, 512 px, for the site's finale (the ƒ lands on it) |
+| `scalar-plate-dark.png`  | The graphite plate alone, 512 px                                             |
+| `render/render.html`     | The three.js scene: squircle plate, glass ƒ, its shadow and caustic          |
+| `render/glyph.mjs`       | ƒ geometry (from `docs/brand/app-icon.svg`) and the glass materials          |
+| `render/render.mjs`      | Renders both PNGs with headless Chromium                                     |
 
 The site uses copies in `src/assets/brand/`, `src/app/apple-icon.png` (180 px) and a flat
 vector favicon, `src/app/icon.svg`.
@@ -31,7 +33,8 @@ Needs Playwright with its Chromium (WebGL runs on SwiftShader, so no GPU is need
 node brand/render/render.mjs
 ```
 
-`VARIANTS=dark` renders one plate, `SIZE=2048` a larger file. Copy the results into
+`VARIANTS=dark` renders one plate, `SIZE=2048` a larger file. `PLATE=1 SIZE=512` renders the
+plates without the ƒ (`scalar-plate-*.png`). Copy the results into
 `src/assets/brand/` when they change.
 
 ## Palette
