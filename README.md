@@ -6,8 +6,8 @@ download the app with as little friction as possible.
 
 - `/`: the home page, told in scroll: a live 3D glass ƒ that flies into the Quick Bar as ⌥ and
   Space press, a wall of real answers, a Workbench whose Bode plot draws itself and follows an
-  edited value, what's inside the app, the facts, the shortcuts, common questions and a download
-  close
+  edited value, what's inside the app (a 3D fly-through of its real windows), the facts, the
+  shortcuts, common questions and a download close
 - `/download`: the latest release with size and SHA-256, requirements, install steps (including
   the Gatekeeper “Open Anyway” step), checksum verification, updating and building from source
 - `/changelog`: `CHANGELOG.md` from the Scalar repository, rendered with version anchors
@@ -141,6 +141,7 @@ src/
     workbench/         The Workbench window, its scratchpad and the live Bode plot
     download/          Download card, platform note, install steps
     changelog/         Inline Markdown renderer
+    inside/            "What's inside": the app's windows as a 3D stack the scroll flies through
     sections/          Nav, statement, shortcuts, finale, footer, theme toggle
     motion/            Motion provider, scroll reveals, shared hooks
     math/              Server-rendered KaTeX
@@ -172,8 +173,9 @@ repository, and the source is noted next to each value in `src/lib/`:
   signing and the Gatekeeper “Open Anyway” step
 - `project.yml` and `LICENSE`: macOS 14 deployment target and the MIT License
 
-The site no longer uses screenshots: it shows replicas of the app's own surfaces instead. The
-screenshots in the Scalar repository are out of date; see [SCREENSHOTS.md](./SCREENSHOTS.md).
+The demos (hero, answers, Workbench) are live replicas of the app's own surfaces. "What's inside"
+uses the app's real windows: the v1.1.2 screenshots from the Scalar repository's `docs/images`,
+cut out of their backdrop, and its rendered glass ƒ. See [SCREENSHOTS.md](./SCREENSHOTS.md).
 
 ## Licences
 

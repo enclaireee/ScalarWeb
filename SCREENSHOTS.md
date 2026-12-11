@@ -1,24 +1,31 @@
-# Outdated screenshots
+# Screenshots
 
-The redesigned site no longer shows screenshots: it uses live replicas of the Quick Bar and the
-Workbench instead. The screenshots in the Scalar repository's `docs/images` (used by its README)
-were taken before Scalar 1.1.0 and 1.1.1 changed the app's look, and the new brand (molten glass
-on porcelain and graphite, see [DESIGN.md](./DESIGN.md)) will change it again. Retake them once
-the app carries the new identity (see [brand/README.md](./brand/README.md)).
+"What's inside" on the home page shows the app's real windows. They come from the Scalar
+repository's `docs/images`, refreshed for v1.1.2 in the molten glass brand ("docs: refresh README
+screenshots for v1.1.2"), and are cut out of their backdrop so they sit on the page's own ground.
+The rest of the home page (hero, answers, Workbench) uses live replicas instead.
 
-Differences are measured against the current source (`ScalarApp/`) and `CHANGELOG.md`.
+| File in `src/assets/screens` | Source in the Scalar repository      | Cut                                                 |
+| ---------------------------- | ------------------------------------ | --------------------------------------------------- |
+| `quick-mode.png`             | `docs/images/hero-quick-mode.png`    | Window at (120, 112)–(1320, 570), corner radius 46  |
+| `quick-plot.png`             | `docs/images/bode-quick-plot.png`    | Window at (120, 94)–(1320, 976), corner radius 46   |
+| `workbench.png`              | `docs/images/workbench-showcase.png` | Window at (100, 80)–(1940, 1300), corner radius 46  |
+| `history.png`                | `docs/images/workbench-showcase.png` | History pane at (101, 186)–(596, 1298), radius 34   |
+| `settings.png`               | `docs/images/settings-showcase.png`  | Window at (100, 107)–(1420, 1087), corner radius 46 |
 
-| Screenshot               | What's out of date                                                                                                                                                                                                                                                                                                                                                                                       |
-| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `hero-quick-mode.png`    | The Quick Bar shows the generic `f(x)` symbol, which 1.1.1 replaced with the Scalar ƒ mark. The action row shows Plot 2D, Factor and Derivative as plain text buttons; the Quick Bar now shows glass capsule pills, and for an equation like this one the parser currently suggests only Plot.                                                                                                           |
-| `bode-quick-plot.png`    | Same `f(x)` symbol, and the glass has none of 1.1.1's Scalar Blue tint. The result reads `100000 / (47s + 100000)`; the engine built from the current source returns `1 / (47s/100000 + 1)` for the same input.                                                                                                                                                                                          |
-| `workbench-showcase.png` | The selected line, plot tab and toolbar buttons use macOS system blue; since 1.1.1 Scalar Blue is the app's accent colour, and the Workbench has the brand canvas colour and raised cards. Line 5 reads `H(s) = 1 / (1 + s*R*C` with the closing parenthesis missing. `workbench-inspector.png` and `workbench-history.png` in `src/assets/screenshots` are crops of this image, so retake them with it. |
-| `settings-showcase.png`  | Shows the old toolbar-tab Settings window, with an `f(x)` icon on the Math & EE tab. Since 1.1.0 Settings has a sidebar with a searchable Reference tab, and since 1.1.1 the sidebar shows the app icon and version.                                                                                                                                                                                     |
+Each cut keeps the window's own pixels and replaces everything outside its rounded rectangle with
+transparency (a 4× supersampled mask), because the captures carry a square shadow box behind the
+window's corners. `src/assets/brand/scalar-glyph-3d.png` is `docs/brand/scalar-glyph-3d.png`, the
+glass ƒ rendered by [brand/render](./brand).
 
-`app-icon.png` is the old flat icon; replace it with the glass renders in [brand/](./brand).
+## Known gaps
+
+- The screenshots exist in dark appearance only, so the windows stay dark on the porcelain page
+  in light mode. Light captures at the same sizes would let the scene follow the theme.
+- `settings-showcase.png` shows "Version 1.1.1" in the sidebar.
 
 ## Retaking them
 
-- Take each in light and dark, with the new accent and icon in place.
-- Keep the same sizes if possible (`hero-quick-mode` 1440 × 725, `bode-quick-plot` 1440 × 1062,
-  `workbench-showcase` 1800 × 1205, `settings-showcase` 1440 × 1330).
+- Keep the sizes (`hero-quick-mode` 1440 × 682, `bode-quick-plot` 1440 × 1070,
+  `workbench-showcase` 2040 × 1380, `settings-showcase` 1520 × 1194) and the window positions, or
+  update the cut boxes above and in `src/components/inside/InsideSection.tsx`.

@@ -179,7 +179,7 @@ needs a paragraph, show it instead.
 ## Layout
 
 Full-bleed, centred stages. The home page is a sequence of pinned scroll scenes (hero 420svh,
-Workbench 380svh) separated by free-scrolling sections with 112–160px of vertical breathing room.
+Workbench 380svh, What's inside 620svh) separated by free-scrolling sections with 112–160px of vertical breathing room.
 Content columns cap at 960–1180px; reading text caps at ~68ch. On phones every scene keeps the
 same story at full width with 12–24px gutters; the glass replicas scale by container units
 (`.qb` sizes in units of `min(1px, 100cqi/600)`).
@@ -242,6 +242,19 @@ the links move into a glass sheet with the theme switch.
 The app's floating bar at its real geometry (600 × 62, radius 24): molten ƒ in the slot, input
 in the system face with an orange caret, typeset results below, action pills and the RAD|j chip.
 In the hero it grows out of a single drop as ⌥ and Space press.
+
+### What's inside (3D tour)
+
+The app's real windows (Quick Bar, Bode plot, Workbench, History, Settings), cut from the v1.1.2
+screenshots with their own corner radius, laid out in CSS 3D. It opens on an exploded view: the
+windows stacked as layers seen from above, the glass ƒ standing on the top one and throwing its
+light onto it. Scrolling turns the stack to face the visitor, then the camera dives through it
+one window per feature, with the feature's copy beside it and a five-step rail that jumps to
+each. Waiting windows sit up and to the right under depth fog (the ground's colour laid over
+them, so they stay opaque and never show through each other); the window just shown tips toward
+the visitor and drops out of frame. Every length is a multiple of the stage unit `--w`, resolved
+in container units, so the scene keeps its shape at any size. Reduce Motion and no JavaScript get
+a still list of the same windows.
 
 ### Keycaps
 

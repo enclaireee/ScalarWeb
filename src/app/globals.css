@@ -337,6 +337,161 @@ html:not(.js) [data-scrub] {
   transform: none !important;
 }
 
+/* ---------------------------------------------------------------------------------------- */
+/* What's inside: the app's windows as layers in 3D, toured by scroll.                       */
+/* --w is the stage unit: every length in the scene is a multiple of it, resolved against   */
+/* the stage's own size (container units), so the scene keeps its shape at any size.         */
+/* ---------------------------------------------------------------------------------------- */
+
+.in-stage {
+  height: 620svh;
+}
+
+.in-space {
+  position: absolute;
+  inset-inline: 0;
+  top: 7svh;
+  height: 56svh;
+  container-type: size;
+  pointer-events: none;
+}
+
+.in-camera {
+  --w: min(96cqw, 118cqh);
+  position: absolute;
+  inset: 0;
+  perspective: calc(var(--w) * 2.4);
+}
+
+.in-world {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.in-layer {
+  --lw-px: calc(var(--lw) * var(--w));
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--lw-px);
+  height: calc(var(--lw-px) * var(--ratio));
+  border-radius: calc(var(--lw-px) * var(--radius));
+  box-shadow:
+    0 1px 3px rgba(10, 11, 14, 0.16),
+    0 calc(var(--w) * 0.05) calc(var(--w) * 0.11) calc(var(--w) * -0.035) rgba(20, 22, 32, 0.42);
+  backface-visibility: hidden;
+  will-change: transform, opacity;
+
+  /* Depth fog: the ground's colour over the window, so far windows fade without turning clear. */
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: var(--canvas);
+    opacity: var(--fog, 0);
+    pointer-events: none;
+  }
+}
+
+.dark .in-layer {
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.1),
+    0 1px 3px rgba(0, 0, 0, 0.5),
+    0 calc(var(--w) * 0.05) calc(var(--w) * 0.11) calc(var(--w) * -0.035) rgba(0, 0, 0, 0.75);
+}
+
+/* The glass ƒ, standing on the stack. Pivots on its foot so it can turn to face the camera. */
+.in-glyph {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: calc(var(--w) * 0.17);
+  transform-origin: 50% 100%;
+  filter: drop-shadow(0 calc(var(--w) * 0.02) calc(var(--w) * 0.03) rgba(232, 38, 26, 0.35));
+}
+
+/* The light the ƒ throws onto the window beneath it. */
+.in-glow {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: calc(var(--w) * 0.62);
+  height: calc(var(--w) * 0.42);
+  border-radius: 50%;
+  background:
+    radial-gradient(closest-side, rgba(255, 128, 32, 0.55), transparent 72%),
+    radial-gradient(closest-side, rgba(255, 186, 72, 0.22), transparent);
+}
+
+.in-copy {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 0 24px max(24px, 4svh);
+}
+
+@media (min-width: 1024px) {
+  .in-space {
+    inset: 0 0 0 34%;
+    height: auto;
+  }
+
+  .in-camera {
+    --w: min(90cqw, 116cqh);
+  }
+
+  .in-copy {
+    inset-block: 0;
+    right: auto;
+    left: max(32px, calc(50% - 600px));
+    width: min(34%, 440px);
+    justify-content: center;
+    padding: 0;
+  }
+}
+
+/* A window in the still list: --sw of its frame's width, corners as in the screenshot. */
+.in-shot-frame {
+  container-type: inline-size;
+}
+
+.in-shot {
+  width: calc(var(--sw) * 100%);
+  border-radius: calc(var(--radius) * var(--sw) * 100cqw);
+  box-shadow:
+    0 1px 3px rgba(10, 11, 14, 0.16),
+    0 30px 70px -28px rgba(20, 22, 32, 0.42);
+}
+
+/* The still list stands in without JavaScript and with Reduce Motion. */
+.in-still {
+  display: none;
+}
+
+html:not(.js) .in-scroll {
+  display: none;
+}
+
+html:not(.js) .in-still {
+  display: block;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .in-scroll {
+    display: none;
+  }
+
+  .in-still {
+    display: block;
+  }
+}
+
 /* Questions open and close with a glide where the browser can animate to auto height. */
 @supports (interpolate-size: allow-keywords) {
   .faq {

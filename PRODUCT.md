@@ -59,7 +59,7 @@ for `enclaireee/Scalar`; the changelog is `CHANGELOG.md` from the same repositor
 - Voice: short, plain, confident. Show the product working first ("don't make it too wordy, show
   not tell"), then tell briefly: a plain sentence of explanation is welcome where a visitor would
   otherwise have to guess (what Scalar is, what each part does, what a fact means). The home page
-  has a short description in the hero, a "What's inside" feature list, a note under each
+  has a short description in the hero, a "What's inside" tour of the app's real windows, a note under each
   statement line and a questions section.
 
 ## Evidence on Hand
@@ -70,7 +70,8 @@ for `enclaireee/Scalar`; the changelog is `CHANGELOG.md` from the same repositor
   Electron, zero WebKit), under 15 MB, MIT License, SHA-256 verified updates.
 - The welcome tour's RC filter: R = 4.7k, C = 100n, −3 dB cutoff at ≈ 338.6 Hz.
 - No testimonials, user counts, press or benchmarks exist. Do not invent them.
-- The old screenshots are out of date (see SCREENSHOTS.md); the site shows live replicas instead.
+- The v1.1.2 screenshots in the Scalar repository's docs/images carry the new brand; "What's
+  inside" uses them (see SCREENSHOTS.md). The demos above it stay live replicas.
 
 ## Product Principles
 
