@@ -527,6 +527,527 @@ html:not(.js) .ans-view {
 }
 
 /* ---------------------------------------------------------------------------------------- */
+/* Statement stage: one fact at a time. Its headline rolls in letter by letter on the left,  */
+/* its proof plays in a Liquid Glass card on the right (under it on phones). Every fact      */
+/* sits in the same grid cells, so the stage never changes size as they swap.                */
+/* ---------------------------------------------------------------------------------------- */
+
+.st-stage {
+  height: 440svh;
+}
+
+.st-view {
+  isolation: isolate;
+}
+
+/* Engineering paper behind the card, drifting up as the facts pass, for the glass to blur. */
+.st-paper {
+  --minor: color-mix(in oklab, var(--ink) 4%, transparent);
+  --major: color-mix(in oklab, var(--ink) 8%, transparent);
+  position: absolute;
+  inset: -80px 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, var(--major) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--major) 1px, transparent 1px),
+    linear-gradient(to right, var(--minor) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--minor) 1px, transparent 1px);
+  background-size:
+    120px 120px,
+    120px 120px,
+    24px 24px,
+    24px 24px;
+  background-position: center;
+  mask-image: radial-gradient(ellipse 34% 52% at 74% 50%, #000 15%, transparent 100%);
+}
+
+.st-grid {
+  --card-h: 292px;
+  position: relative;
+  display: grid;
+  height: 100%;
+  max-width: 1180px;
+  margin-inline: auto;
+  padding: 92px 20px max(20px, 3svh);
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto auto;
+  align-content: center;
+  row-gap: 22px;
+}
+
+.st-shell {
+  position: relative;
+  grid-column: 1;
+  grid-row: 2;
+  height: var(--card-h);
+  overflow: hidden;
+  border-radius: 28px;
+}
+
+/* A band of light that crosses the glass while the scene behind it changes. */
+.st-sweep {
+  position: absolute;
+  inset: -20% 0;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(
+    100deg,
+    transparent 30%,
+    color-mix(in srgb, var(--glass-rim) 70%, transparent) 48%,
+    color-mix(in srgb, var(--amber) 22%, transparent) 52%,
+    transparent 70%
+  );
+  mix-blend-mode: soft-light;
+}
+
+.dark .st-sweep {
+  mix-blend-mode: screen;
+  background: linear-gradient(
+    100deg,
+    transparent 30%,
+    rgba(255, 255, 255, 0.1) 48%,
+    rgba(255, 160, 60, 0.12) 52%,
+    transparent 70%
+  );
+}
+
+/* Each fact fills the same tracks as the stage, so all four overlap exactly. */
+/* Positioned above the glass shell, which would otherwise paint over a scene at rest. */
+.st-fact {
+  position: relative;
+  z-index: 1;
+  grid-column: 1;
+  grid-row: 1 / 3;
+  display: grid;
+  grid-template-rows: subgrid;
+  row-gap: 22px;
+}
+
+.st-copy {
+  grid-row: 1;
+  align-self: end;
+}
+
+.st-head {
+  font-family: var(--font-display);
+  font-size: clamp(40px, 11vw, 64px);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.045em;
+  color: var(--ink);
+  text-wrap: balance;
+}
+
+/* Each word clips its letters, which roll through it from below to above. */
+.st-word {
+  display: inline-block;
+  clip-path: inset(-0.14em -0.1em -0.22em -0.1em);
+}
+
+.st-ch {
+  display: inline-block;
+  transform-origin: 50% 50%;
+  backface-visibility: hidden;
+}
+
+/* Until the stage first runs, later headlines wait below their words. */
+.st-fact[data-later] .st-ch {
+  transform: translate3d(0, 112%, 0);
+}
+
+.st-note {
+  margin-top: 14px;
+  max-width: 42ch;
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+
+.st-proof {
+  grid-row: 2;
+  height: var(--card-h);
+  padding: 20px;
+}
+
+.st-steps {
+  display: flex;
+  grid-column: 1;
+  grid-row: 3;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.st-step {
+  position: relative;
+  width: 28px;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--line-strong);
+}
+
+.st-step-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(to right, var(--amber), var(--orange) 50%, var(--ember));
+  transform-origin: left;
+}
+
+@media (min-width: 640px) {
+  .st-grid {
+    --card-h: 340px;
+    padding-inline: 32px;
+  }
+
+  .st-proof {
+    padding: 26px;
+  }
+
+  .st-note {
+    font-size: 17px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .st-grid {
+    --card-h: 380px;
+    grid-template-columns: minmax(0, 1fr) 420px;
+    grid-template-rows: auto auto;
+    column-gap: clamp(40px, 5vw, 88px);
+    row-gap: 36px;
+    padding-block: 96px 48px;
+  }
+
+  .st-shell {
+    grid-column: 2;
+    grid-row: 1;
+    border-radius: 32px;
+  }
+
+  .st-fact {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    grid-template-columns: subgrid;
+    grid-template-rows: none;
+    align-items: center;
+  }
+
+  .st-copy {
+    grid-column: 1;
+    grid-row: 1;
+    align-self: center;
+  }
+
+  .st-proof {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .st-steps {
+    grid-row: 2;
+  }
+
+  .st-head {
+    font-size: clamp(56px, 5.6vw, 88px);
+  }
+
+  .st-note {
+    margin-top: 22px;
+    font-size: 19px;
+  }
+
+  .st-paper {
+    mask-image: radial-gradient(ellipse 30% 56% at 78% 50%, #000 15%, transparent 100%);
+  }
+}
+
+/* Short screens: a smaller card and headline so the whole fact fits. */
+@media (max-height: 720px) and (width < 1024px) {
+  .st-grid {
+    --card-h: 250px;
+    padding-top: 80px;
+    row-gap: 16px;
+  }
+
+  .st-head {
+    font-size: clamp(34px, 9.5vw, 52px);
+  }
+
+  .st-note {
+    font-size: 14px;
+  }
+}
+
+/* The scenes inside the card. */
+.st-proof-body {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  justify-content: center;
+  gap: 14px;
+}
+
+.st-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 13px;
+  border-radius: 999px;
+  font-family: var(--font-system);
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--ink-2);
+  background: color-mix(in srgb, var(--surface) 55%, transparent);
+  box-shadow:
+    inset 0 1px 0 var(--glass-rim),
+    inset 0 0 0 0.5px var(--line-strong);
+}
+
+.st-chip--link {
+  color: var(--ink);
+  transition: color 200ms var(--ease-glass);
+}
+
+.st-chip--link:hover {
+  color: var(--accent-text);
+}
+
+/* Offline: a Control Center tile and a Quick Bar line. */
+.st-tile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--surface) 55%, transparent);
+  box-shadow:
+    inset 0 1px 0 var(--glass-rim),
+    inset 0 0 0 0.5px var(--line-strong);
+}
+
+.st-tile-icon {
+  position: relative;
+  display: grid;
+  width: 38px;
+  height: 38px;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--ink);
+  background: var(--sunken);
+  box-shadow: inset 0 0 0 0.5px var(--line-strong);
+}
+
+.st-tile-icon-on {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(circle at 35% 25%, var(--amber), var(--orange) 60%, var(--ember));
+}
+
+.st-tile-icon:has(.st-tile-icon-on) svg {
+  color: var(--ink);
+}
+
+.st-switch {
+  position: relative;
+  width: 44px;
+  height: 26px;
+  flex: none;
+  border-radius: 999px;
+  background: var(--line-strong);
+}
+
+.st-switch-on {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(to right, var(--amber), var(--orange));
+}
+
+.st-switch-knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.2),
+    0 3px 8px rgba(0, 0, 0, 0.12);
+}
+
+.st-bar {
+  padding: 14px 16px 16px;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--surface) 72%, transparent);
+  box-shadow:
+    inset 0 1px 0 var(--glass-rim),
+    inset 0 0 0 0.5px var(--glass-edge),
+    0 10px 26px -14px var(--shadow-far);
+}
+
+/* Native: the layers, seen from above and to the side, spreading apart. */
+.st-iso-frame {
+  display: grid;
+  height: 62%;
+  place-items: center;
+  perspective: 1100px;
+}
+
+.st-iso {
+  position: relative;
+  width: 200px;
+  height: 128px;
+  transform: rotateX(56deg) rotateZ(-38deg);
+  transform-style: preserve-3d;
+}
+
+.st-plate {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 2px;
+  padding: 14px 16px;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
+  box-shadow:
+    inset 0 1px 0 var(--glass-rim),
+    inset 0 0 0 1px var(--line-strong),
+    0 24px 30px -18px var(--shadow-far);
+}
+
+.dark .st-plate {
+  background: rgba(40, 42, 48, 0.72);
+}
+
+.st-plate--molten {
+  background:
+    radial-gradient(
+      120% 90% at 30% 100%,
+      color-mix(in srgb, var(--orange) 34%, transparent),
+      transparent 70%
+    ),
+    color-mix(in srgb, var(--surface) 80%, transparent);
+  box-shadow:
+    inset 0 1px 0 var(--glass-rim),
+    inset 0 0 0 1px color-mix(in srgb, var(--orange) 40%, transparent),
+    0 26px 40px -16px rgba(255, 106, 16, 0.45);
+}
+
+.dark .st-plate--molten {
+  background:
+    radial-gradient(120% 90% at 30% 100%, rgba(255, 106, 16, 0.38), transparent 70%),
+    rgba(40, 42, 48, 0.85);
+}
+
+/* Size: a download row and the hash it is checked against. */
+.st-file {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--surface) 62%, transparent);
+  box-shadow:
+    inset 0 1px 0 var(--glass-rim),
+    inset 0 0 0 0.5px var(--line-strong);
+}
+
+.st-file-icon {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  place-items: center;
+  border-radius: 12px;
+  color: var(--ink-2);
+  background: var(--sunken);
+  box-shadow: inset 0 0 0 0.5px var(--line-strong);
+}
+
+.st-progress-track {
+  position: relative;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--line-strong);
+}
+
+.st-progress-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(to right, var(--amber), var(--orange) 55%, var(--ember));
+  transform-origin: left;
+}
+
+.st-verified {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 9px;
+  border-radius: 999px;
+  font-family: var(--font-system);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent-text);
+  background: var(--accent-wash);
+}
+
+/* Source: a terminal well. */
+.st-term {
+  padding: 14px 16px 16px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--sunken) 86%, transparent);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.st-term-light {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--line-strong);
+}
+
+/* The still list: each fact with its scene at rest. */
+.st-still {
+  display: none;
+}
+
+.st-still-card {
+  position: relative;
+  height: 340px;
+  padding: 26px;
+  border-radius: 32px;
+}
+
+html:not(.js) .st-scroll {
+  display: none;
+}
+
+html:not(.js) .st-still {
+  display: block;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .st-scroll {
+    display: none;
+  }
+
+  .st-still {
+    display: block;
+  }
+}
+
+/* ---------------------------------------------------------------------------------------- */
 /* Shortcuts: pinned while the ƒ hops from key to key.                                       */
 /* ---------------------------------------------------------------------------------------- */
 
@@ -545,43 +1066,26 @@ html:not(.js) .keys-view {
 }
 
 /* ---------------------------------------------------------------------------------------- */
-/* What's inside: a table of contents beside a drafting table that holds one real window at  */
-/* a time. Window sizes are in container units of the table, so they fit at any size.       */
+/* What's inside: a flight through panes of glass. The title pane, then the app's windows,   */
+/* each coming forward out of a stack in depth and flying past the camera. Window sizes are  */
+/* in container units of the stage, so they fit at any size.                                 */
 /* ---------------------------------------------------------------------------------------- */
 
 .in-stage {
-  height: 520svh;
+  height: 640svh;
 }
 
-.in-grid {
-  display: grid;
-  height: 100%;
-  max-width: 1180px;
-  margin-inline: auto;
-  padding: 88px 16px max(16px, 2svh);
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  gap: 16px;
+.in-view {
+  isolation: isolate;
 }
 
-.in-intro {
-  display: none;
-}
-
-/* The drafting table: the hero's engineering paper, sunk into the page. */
-.in-well {
-  position: relative;
-  container-type: size;
-  border-radius: 26px;
-  background: var(--sunken);
-  box-shadow: inset 0 0 0 1px var(--line);
-  overflow: hidden;
-}
-
+/* The hero's engineering paper as the ground of the flight; it drifts toward the camera. */
 .in-paper {
-  --minor: color-mix(in oklab, var(--ink) 4%, transparent);
-  --major: color-mix(in oklab, var(--ink) 8%, transparent);
+  --minor: color-mix(in oklab, var(--ink) 3.5%, transparent);
+  --major: color-mix(in oklab, var(--ink) 7.5%, transparent);
   position: absolute;
   inset: 0;
+  pointer-events: none;
   background-image:
     linear-gradient(to right, var(--major) 1px, transparent 1px),
     linear-gradient(to bottom, var(--major) 1px, transparent 1px),
@@ -593,34 +1097,67 @@ html:not(.js) .keys-view {
     24px 24px,
     24px 24px;
   background-position: center;
-  mask-image: radial-gradient(ellipse 60% 62% at 50% 52%, #000 30%, transparent 100%);
+  mask-image: radial-gradient(ellipse 58% 60% at 50% 50%, #000 20%, transparent 100%);
 }
 
-/* A window at its own proportions: --lw of the table's width, never taller than allows the
-   ƒ room to stand on top. Placed a little below centre for the same reason. */
-.in-window {
-  --win-w: min(calc(var(--lw) * 88cqw), calc(70cqh / var(--ratio)));
+/* The space the panes fly through. --shift moves the windows right of centre on wide screens,
+   where each window's caption stands to its left; --cy is the height of the focus point. */
+.in-space {
+  --shift: 0px;
+  --cy: 41%;
   position: absolute;
-  top: 55%;
+  inset: 0;
+  container-type: size;
+}
+
+/* The title pane: frosted glass, the windows waiting behind it. */
+.in-slab {
+  position: absolute;
+  top: 50%;
   left: 50%;
+  width: min(92cqw, 900px);
+  padding: clamp(40px, 7cqh, 72px) clamp(22px, 5cqw, 64px);
+  border-radius: clamp(30px, 4cqw, 44px);
+  text-align: center;
+  background: linear-gradient(to bottom, rgba(255, 255, 255, 0.84), rgba(255, 255, 255, 0.74));
+  -webkit-backdrop-filter: blur(26px) saturate(1.9);
+  backdrop-filter: blur(26px) saturate(1.9);
+  backface-visibility: hidden;
+}
+
+.dark .in-slab {
+  background: linear-gradient(to bottom, rgba(26, 28, 33, 0.58), rgba(18, 19, 23, 0.36));
+}
+
+/* A window at its own proportions: --lw of the room the stage gives it, never so tall that the
+   ƒ can't stand on top or the caption and dock can't fit below. */
+.in-window {
+  --win-w: min(calc(var(--lw) * 92cqw), calc(43cqh / var(--ratio)));
+  position: absolute;
+  top: var(--cy);
+  left: calc(50% + var(--shift));
   width: var(--win-w);
   height: calc(var(--win-w) * var(--ratio));
-  border-radius: calc(var(--win-w) * var(--radius));
-  box-shadow:
-    0 1px 3px rgba(10, 11, 14, 0.16),
-    0 30px 60px -28px rgba(20, 22, 32, 0.45);
   backface-visibility: hidden;
-  will-change: transform, opacity;
 }
 
-.dark .in-window {
+.in-frame {
+  position: absolute;
+  inset: 0;
+  border-radius: calc(var(--win-w) * var(--radius));
+  box-shadow:
+    0 1px 3px rgba(10, 11, 14, 0.18),
+    0 40px 80px -30px rgba(20, 22, 32, 0.5);
+}
+
+.dark .in-frame {
   box-shadow:
     0 0 0 1px rgba(255, 255, 255, 0.1),
     0 1px 3px rgba(0, 0, 0, 0.5),
-    0 30px 60px -28px rgba(0, 0, 0, 0.8);
+    0 40px 80px -30px rgba(0, 0, 0, 0.85);
 }
 
-/* Where the ƒ stands on a window, read by GlyphConductor. */
+/* Where the ƒ stands on a pane, read by GlyphConductor. */
 .in-top {
   position: absolute;
   top: 0;
@@ -631,138 +1168,325 @@ html:not(.js) .keys-view {
   pointer-events: none;
 }
 
-/* Narrow screens: the chapter in focus cross-fades under the table. */
-.in-mobile-copy {
-  opacity: 0;
-  translate: 0 10px;
-  visibility: hidden;
-  transition:
-    opacity 380ms var(--ease-glass),
-    translate 520ms var(--ease-glass),
-    visibility 0s 380ms;
-}
-
-.in-mobile-copy[data-open] {
-  opacity: 1;
-  translate: 0 0;
-  visibility: visible;
-  transition:
-    opacity 520ms var(--ease-glass) 80ms,
-    translate 620ms var(--ease-glass) 80ms,
-    visibility 0s;
-}
-
-/* The index: one row per chapter, a stroke beside it that fills as you read. */
-.in-item {
-  position: relative;
-  padding-left: 22px;
-}
-
-.in-item-rail {
+/* The caption: under its window on narrow screens, beside it on wide ones. */
+.in-caption {
   position: absolute;
-  top: 10px;
-  bottom: 10px;
-  left: 0;
-  width: 2px;
-  border-radius: 2px;
-  background: var(--line-strong);
-  overflow: hidden;
-}
-
-.in-item-fill {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: var(--ink);
-  transform-origin: top;
-}
-
-.in-item[data-open] .in-item-fill {
-  background: linear-gradient(to bottom, var(--amber), var(--orange) 45%, var(--ember));
-}
-
-.in-item-name {
-  display: flex;
-  width: 100%;
-  align-items: center;
-  gap: 14px;
-  padding-block: 8px;
-  cursor: pointer;
-  text-align: left;
-  font-family: var(--font-display);
-  font-size: clamp(22px, 2.1vw, 30px);
-  font-weight: 600;
-  line-height: 1.1;
-  letter-spacing: -0.03em;
-  color: var(--ink-3);
-  transition: color 300ms var(--ease-glass);
-}
-
-.in-item-name:hover,
-.in-item[data-open] .in-item-name {
-  color: var(--ink);
-}
-
-.in-item-keys {
-  display: flex;
-  gap: 4px;
-  opacity: 0;
-  transition: opacity 300ms var(--ease-glass);
-}
-
-.in-item[data-open] .in-item-keys {
-  opacity: 1;
-}
-
-/* The open chapter's story slides open; closed ones fold to nothing (still read aloud). */
-.in-item-panel {
-  display: grid;
-  grid-template-rows: 0fr;
-  opacity: 0;
-  transition:
-    grid-template-rows 520ms var(--ease-glass),
-    opacity 320ms var(--ease-glass);
-}
-
-.in-item-panel > div {
-  overflow: hidden;
-}
-
-.in-item[data-open] .in-item-panel {
-  grid-template-rows: 1fr;
-  opacity: 1;
-  transition:
-    grid-template-rows 520ms var(--ease-glass),
-    opacity 520ms var(--ease-glass) 120ms;
+  z-index: 3;
+  top: calc(100% + 16px);
+  left: 50%;
+  width: min(92cqw, 440px);
+  translate: -50% 0;
+  padding: 16px 20px 18px;
+  border-radius: 24px;
 }
 
 @media (min-width: 1024px) {
-  .in-grid {
-    grid-template-rows: none;
-    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-    align-items: center;
-    gap: clamp(32px, 4vw, 64px);
-    padding: 96px 32px 40px;
+  .in-space {
+    --shift: 190px;
+    --cy: 50%;
   }
 
-  .in-index {
-    align-self: center;
+  .in-window {
+    --win-w: min(
+      calc(var(--lw) * (100cqw - 540px)),
+      calc(56cqh / var(--ratio)),
+      calc(var(--lw) * 1000px)
+    );
   }
 
-  .in-intro {
-    display: block;
-  }
-
-  .in-well {
-    height: 100%;
-    border-radius: 30px;
+  .in-caption {
+    top: auto;
+    bottom: 0;
+    left: auto;
+    right: calc(100% + 36px);
+    width: 344px;
+    translate: none;
+    padding: 24px 26px 26px;
+    border-radius: 28px;
   }
 }
 
-/* Short screens keep the index and drop the introduction. */
-@media (min-width: 1024px) and (max-height: 760px) {
-  .in-intro {
+/* Callouts: a molten point on the feature and a glass label beside it. They land one after
+   another while the window is in focus, and leave at once when it moves. The dot and the
+   label animate separately: an animated parent would cut the label's glass off from the
+   window behind it. */
+.in-pins {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.in-pin {
+  position: absolute;
+  left: calc(var(--x) * 100%);
+  top: calc(var(--y) * 100%);
+  width: 0;
+  height: 0;
+}
+
+.in-pin-dot {
+  position: absolute;
+  left: -6px;
+  top: -6px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, var(--amber), var(--orange) 55%, var(--ember));
+  box-shadow:
+    0 0 0 2.5px rgba(255, 255, 255, 0.95),
+    0 2px 10px rgba(255, 106, 16, 0.65);
+  opacity: 0;
+  scale: 0.2;
+  transition:
+    opacity 140ms ease-out,
+    scale 160ms ease-out;
+}
+
+.in-pin-dot::after {
+  content: "";
+  position: absolute;
+  inset: -7px;
+  border-radius: 50%;
+  border: 1.5px solid var(--orange);
+  opacity: 0;
+}
+
+.in-pin-label {
+  --dx: 0px;
+  --dy: 0px;
+  position: absolute;
+  white-space: nowrap;
+  padding: 8px 13px;
+  border-radius: 999px;
+  font-family: var(--font-system);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: -0.005em;
+  color: var(--ink);
+  background: linear-gradient(to bottom, var(--glass-strong), var(--glass));
+  -webkit-backdrop-filter: blur(14px) saturate(1.8);
+  backdrop-filter: blur(14px) saturate(1.8);
+  box-shadow:
+    inset 0 1px 0 var(--glass-rim),
+    inset 0 0 0 0.5px var(--glass-edge),
+    0 1px 2px var(--shadow-near),
+    0 10px 24px -10px var(--shadow-far);
+  opacity: 0;
+  translate: var(--dx) var(--dy);
+  filter: blur(4px);
+  transition:
+    opacity 140ms ease-out,
+    translate 160ms ease-out,
+    filter 140ms ease-out;
+}
+
+.in-pin[data-side="right"] .in-pin-label {
+  --dx: -10px;
+  left: 16px;
+  top: 0;
+  transform: translateY(-50%);
+}
+
+.in-pin[data-side="left"] .in-pin-label {
+  --dx: 10px;
+  right: 16px;
+  top: 0;
+  transform: translateY(-50%);
+}
+
+.in-pin[data-side="top"] .in-pin-label {
+  --dy: 10px;
+  bottom: 16px;
+  left: 0;
+  transform: translateX(-50%);
+}
+
+.in-pin[data-side="bottom"] .in-pin-label {
+  --dy: -10px;
+  top: 16px;
+  left: 0;
+  transform: translateX(-50%);
+}
+
+[data-active] .in-pin-dot {
+  opacity: 1;
+  scale: 1;
+  transition:
+    opacity 260ms var(--ease-glass) calc(var(--j) * 120ms + 120ms),
+    scale 520ms var(--ease-glass) calc(var(--j) * 120ms + 120ms);
+}
+
+[data-active] .in-pin-dot::after {
+  animation: pin-ping 2.4s var(--ease-glass) calc(var(--j) * 120ms + 700ms) infinite;
+}
+
+[data-active] .in-pin-label {
+  opacity: 1;
+  translate: 0 0;
+  filter: blur(0);
+  transition:
+    opacity 360ms var(--ease-glass) calc(var(--j) * 120ms + 220ms),
+    translate 620ms var(--ease-glass) calc(var(--j) * 120ms + 220ms),
+    filter 420ms var(--ease-glass) calc(var(--j) * 120ms + 220ms);
+}
+
+@keyframes pin-ping {
+  0% {
+    opacity: 0.7;
+    scale: 0.6;
+  }
+  70%,
+  100% {
+    opacity: 0;
+    scale: 1.9;
+  }
+}
+
+/* Phones: smaller callouts that may wrap, so they stay inside the screen. The label is sized
+   to its text, not to the pin, which has no width. Where a window is too small for all of
+   them, a pin moves its label to another side or drops it. */
+@media (width < 640px) {
+  .in-pin-label {
+    width: max-content;
+    max-width: 10.5em;
+    white-space: normal;
+    padding: 6px 10px;
+    font-size: 11.5px;
+    text-align: center;
+  }
+
+  .in-pin[data-phone="hidden"] {
     display: none;
+  }
+
+  .in-pin[data-phone="left"] .in-pin-label {
+    --dx: 10px;
+    --dy: 0px;
+    inset: 0 16px auto auto;
+    transform: translateY(-50%);
+  }
+
+  .in-pin-dot {
+    left: -5px;
+    top: -5px;
+    width: 10px;
+    height: 10px;
+  }
+}
+
+/* The dock: a Liquid Glass tab bar with a lens over the window in focus. */
+.in-dock-wrap {
+  position: absolute;
+  right: 0;
+  bottom: max(14px, 2.6svh);
+  left: 0;
+  z-index: 30;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.in-dock {
+  position: relative;
+  padding: 5px;
+  border-radius: 999px;
+  pointer-events: auto;
+}
+
+.in-dock-track {
+  position: relative;
+}
+
+.in-tabs {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.in-tabs > li {
+  display: flex;
+}
+
+.in-tab {
+  display: flex;
+  height: 36px;
+  align-items: center;
+  padding: 0 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  font-family: var(--font-system);
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  color: var(--ink-3);
+  white-space: nowrap;
+  transition: color 200ms var(--ease-glass);
+}
+
+.in-tab:hover {
+  color: var(--ink);
+}
+
+.in-tab-label {
+  display: block;
+}
+
+/* The lens: clear glass, lit on top, with a little molten light pooled at its foot. */
+.in-lens {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  height: 100%;
+  border-radius: 999px;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--surface) 96%, transparent),
+    color-mix(in srgb, var(--surface) 78%, transparent)
+  );
+  box-shadow:
+    inset 0 1px 0 var(--glass-rim),
+    inset 0 0 0 0.5px var(--glass-edge),
+    inset 0 -10px 14px -12px color-mix(in srgb, var(--orange) 80%, transparent),
+    0 1px 2px var(--shadow-near),
+    0 8px 20px -8px var(--shadow-far);
+  transform-origin: center;
+  will-change: transform, width;
+}
+
+.dark .in-lens {
+  background: linear-gradient(to bottom, #3a3c43, #2b2d33);
+}
+
+/* The names under the lens: in full ink and slightly magnified. */
+.in-loupe {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.in-loupe .in-tab {
+  color: var(--ink);
+  cursor: default;
+}
+
+.in-loupe .in-tab-label {
+  transform: scale(1.07);
+}
+
+@media (min-width: 640px) {
+  .in-tab {
+    height: 40px;
+    padding: 0 16px;
+    font-size: 14px;
   }
 }
 
@@ -771,8 +1495,13 @@ html:not(.js) .keys-view {
   container-type: inline-size;
 }
 
-.in-shot {
+.in-shot-window {
+  position: relative;
   width: calc(var(--sw) * 100%);
+  aspect-ratio: 1 / var(--ratio);
+}
+
+.in-shot {
   border-radius: calc(var(--radius) * var(--sw) * 100cqw);
   box-shadow:
     0 1px 3px rgba(10, 11, 14, 0.16),
@@ -799,6 +1528,17 @@ html:not(.js) .in-still {
 
   .in-still {
     display: block;
+  }
+
+  .in-pin-dot,
+  .in-pin-label,
+  [data-active] .in-pin-dot,
+  [data-active] .in-pin-label {
+    transition: none;
+  }
+
+  [data-active] .in-pin-dot::after {
+    animation: none;
   }
 }
 

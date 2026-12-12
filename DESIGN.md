@@ -172,7 +172,7 @@ like the glass glyph itself: smooth, heavy, poured. Funnel Sans keeps body copy 
 - **Display** (600, clamp(40px, 5.2vw, 80px), 0.95, -0.042em): the hero's promise, "Math, one
   keystroke away.", set on two lines bottom left under the glyph.
 - **Headline** (600, clamp(44px, 7vw, 96px), 0.98, -0.04em): one per section ("Type it the way
-  you'd write it."). The statement list goes larger (up to 156px, -0.05em).
+  you'd write it."). The statement facts go to 88px (-0.045em), one at a time.
 - **Title** (600, clamp(30px, 3.6vw, 44px), 1.1, -0.03em): sub-sections on /download, the keys
   row, changelog versions.
 - **Body** (400, 17px, 1.6): ink-secondary, max ~62–68ch, `text-wrap: pretty`.
@@ -186,7 +186,7 @@ needs a paragraph, show it instead.
 ## Layout
 
 Full-bleed, centred stages. The home page is a sequence of pinned scroll scenes (hero 420svh, answers
-300svh, Workbench 380svh, What's inside 520svh, shortcuts 260svh) separated by free-scrolling sections with 112–160px of vertical breathing room.
+300svh, Workbench 380svh, What's inside 640svh, statement 440svh, shortcuts 260svh) separated by free-scrolling sections with 112–160px of vertical breathing room.
 Content columns cap at 960–1180px; reading text caps at ~68ch. On phones every scene keeps the
 same story at full width with 12–24px gutters; the glass replicas scale by container units
 (`.qb` sizes in units of `min(1px, 100cqi/600)`).
@@ -269,16 +269,16 @@ scaling in log space so it never looks like it is zooming. The backdrop behind t
 only into its transmission buffer, so it refracts the ground, paper and light while the canvas
 stays clear and the page shows through. Its warm light is a DOM glow behind all content.
 
-| Section       | The ƒ's role                                                                |
-| ------------- | --------------------------------------------------------------------------- |
-| Hero          | Stands on the engineering paper, then pours into the Quick Bar's slot       |
-| Answers       | The lens: typed input slides in from the right and leaves it typeset        |
-| Workbench     | A pen that draws the magnitude curve, then slides back to the −3 dB marker  |
-| What's inside | Stands on the top edge of the window on the table, hopping to each next one |
-| Statement     | Sits after each fact's full stop on its baseline, hopping down row by row   |
-| Shortcuts     | Hops onto each key combination and presses it                               |
-| Nav           | Docks into the mark                                                         |
-| Finale        | Comes to rest on the app icon's plate                                       |
+| Section       | The ƒ's role                                                               |
+| ------------- | -------------------------------------------------------------------------- |
+| Hero          | Stands on the engineering paper, then pours into the Quick Bar's slot      |
+| Answers       | The lens: typed input slides in from the right and leaves it typeset       |
+| Workbench     | A pen that draws the magnitude curve, then slides back to the −3 dB marker |
+| What's inside | Stands on the title, then on the top edge of the window in focus           |
+| Statement     | Sits after the full stop of the fact on stage, gliding to the next one     |
+| Shortcuts     | Hops onto each key combination and presses it                              |
+| Nav           | Docks into the mark                                                        |
+| Finale        | Comes to rest on the app icon's plate                                      |
 
 Without fast WebGL (software renderer or none) a sprite of the rendered glyph follows the same
 route. With Reduce Motion nothing travels: each section shows a `glyph-still` image instead.
@@ -296,27 +296,34 @@ of it each row is what you type (monospace, on a recessed well), left of it the 
 Scalar's typeset answer on raised glass. Both copies share widths, so a pill turns into its answer
 as it crosses the glass. Screen readers get one plain list of the examples.
 
-### What's inside (table of contents)
+### What's inside (a flight through the windows)
 
 The app's real windows (Quick Bar, Bode plot, Workbench, History, Settings), cut from the v1.1.2
-screenshots with their own corner radius. The section pins: on the left the title, a short
-introduction and the five chapters as an index, the one in focus open with its sentence, keys and
-detail chips (a CSS transition, once per chapter); each name is a button that jumps to its
-window. Beside every chapter a 2px stroke fills as it is read, molten on the open one. On the right
-a drafting table (a sunken well holding the hero's engineering paper) shows one window at a time:
-scrolling lifts it away as the next rises into its place, and the ƒ hops from the top edge of one
-to the next. Windows are sized in the table's container units so they fit at any size; motion is
-transform and opacity only, and faded windows leave the render tree. Phones stack the table over
-the chapter in focus and a five-step rail. Reduce Motion and no JavaScript get a still list of the
-same windows.
+screenshots with their own corner radius, stacked in depth behind a Liquid Glass title slab. The
+section pins and scrolling flies the camera through the stack: the slab lifts away and the window
+in front grows past the camera as the next one comes forward out of the haze (depth reads as
+scale, blur and a little dimming; faded windows leave the render tree). While a window is in
+focus, molten callouts land on its features one after another, each a dot with a glass label
+whose words are facts from the README ("The −3 dB point, found", "⌘ ⇧ C copies LaTeX"). The
+chapter's name, keys and one sentence sit on a glass caption beside it (below it on phones). A
+Liquid Glass tab bar at the bottom names the five windows; a lens slides between tabs with a
+stretch on its leading edge and magnifies the label under it, and each tab glides to its window.
+The ƒ stands on the slab, then on the top edge of the window in focus. Phones move a callout's
+label to another side or drop it where the window is too small. Reduce Motion and no JavaScript
+get a still list of the same windows with their callouts.
 
-### Statement (spec sheet)
+### Statement (four facts, each proved)
 
-The four README facts as ruled rows on the 1180px grid: the fact huge on the left with one plain
-sentence under it, its specifics as flat chips on the right (the download size comes live from
-the latest release; the licence and source chips are links). Rows light from a 3:1 dim to full ink
-as they reach the middle of the screen and stay lit. The ƒ sits in a glyph-sized space after each
-full stop, standing on the baseline, and hops down to the next fact as the visitor reads on.
+The four README facts, one at a time on a pinned stage, in plain words: "Your math stays on your
+Mac.", "Built from Mac parts.", "{size} for the whole app." (the size and file name come live from
+the latest release) and "Free. The code is on GitHub." Each headline rolls in letter by letter
+(clipped, a short turn on the X axis) after the last one has rolled out; the ƒ sits after its
+full stop. Beside it a Liquid Glass card plays a small proof as the visitor scrolls: the Wi‑Fi
+switch turns off and an integral still answers; the C++17 engine, AppKit and SwiftUI separate as
+isometric plates; the .dmg downloads and its SHA-256 settles into "Verified"; a terminal clones
+the repository and offers the licence and source links. A molten sweep crosses the card at each
+change and four short strokes under the copy fill as the facts are read. Reduce Motion and no
+JavaScript get the four facts as a still list with each proof at its end state.
 
 ### Keycaps
 

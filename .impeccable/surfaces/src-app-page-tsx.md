@@ -36,6 +36,10 @@ A pinned stage: the 3D ƒ shrinks into the Quick Bar's icon slot while ⌥ and S
 
 One persistent glass ƒ, one fixed canvas, with a role in every section after the hero (see DESIGN.md, "The travelling ƒ"). The hero and Quick Bar story are unchanged; answers, Workbench, What's inside, statement, shortcuts and finale were redesigned around it. Reduce Motion shows a still ƒ per section; no JavaScript collapses every pinned stage.
 
+## What's inside and statement revamp (2026-12)
+
+What's inside became a pinned flight through the app's real windows under a Liquid Glass title slab, with molten callouts on each window and a glass tab bar with a sliding lens. The statement became one fact at a time in plain words, each with a small proof played on a glass card (Wi‑Fi off, the native stack, the download and its SHA-256, the source). Both keep a still list for Reduce Motion and no JavaScript. See DESIGN.md for the details.
+
 ## Open decisions
 
 - The macOS app adopts the icon and palette later (brand/ holds the renders and notes).

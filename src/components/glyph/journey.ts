@@ -8,8 +8,8 @@
  *   hero        stands on the paper, flies into the Quick Bar's slot, waits for the answer
  *   answers     stands still in the middle; typed math passes behind it and comes out solved
  *   workbench   draws the Bode plot with the tip of its tail, then holds the −3 dB point
- *   inside      stands on the window on the table, hopping to each next one as it rises
- *   statement   sits after each fact's full stop and hops down to the next
+ *   inside      stands on the pane in focus, hopping to each window as it flies forward
+ *   statement   sits after the full stop of the fact on stage and hops to the next
  *   shortcuts   hops from key to key and presses them
  *   nav         rests in the nav's mark while the visitor reads the questions
  *   finale      drops onto the app icon's plate and becomes the icon
@@ -18,8 +18,9 @@
  * that isn't on the page is simply skipped.
  */
 import { T as HERO, heroPose, measureHeroLayout } from "@/components/hero/timeline";
-import { focusAt } from "@/components/inside/timeline";
+import { focusAt as insideFocusAt } from "@/components/inside/timeline";
 import { hopAt, pressAt } from "@/components/sections/shortcuts-timeline";
+import { focusAt as statementFocusAt } from "@/components/statement/timeline";
 import { MAG, T as WB, W, lengthAtX, magY } from "@/components/workbench/timeline";
 import {
   clamp01,
@@ -165,19 +166,19 @@ export function createJourney() {
       });
     }
 
-    // What's inside: on the top edge of the window on the table, hopping to the next one.
+    // What's inside: on the top edge of the pane in focus (the title, then each window), hopping
+    // to the next one as it comes forward. Tops are ordered by pane, the title pane first (−1).
     const inside = one('[data-glyph-section="inside"]');
-    const well = one('[data-glyph="in-well"]');
     const tops = all('[data-glyph="in-top"]').sort(
       (a, b) => Number(a.dataset.index) - Number(b.dataset.index),
     );
-    if (inside && well && tops.length > 1) {
+    if (inside && tops.length > 1) {
       const stage = pinned(inside);
-      const n = tops.length;
-      const onWindow = (i: number) => {
-        const c = centre(tops[i]!);
-        const h = Math.min(92, Math.max(44, well.getBoundingClientRect().width * 0.09));
-        return standOn(c.x, c.y, h, { shadow: 0.85, glow: 0.3, glowRadius: h * 1.6 });
+      const windows = tops.length - 1;
+      const onPane = (k: number) => {
+        const c = centre(tops[k + 1]!);
+        const h = Math.min(88, Math.max(46, window.innerWidth * 0.055));
+        return standOn(c.x, c.y, h, { shadow: 0.85, glow: 0.32, glowRadius: h * 1.6 });
       };
       next.push({
         name: "inside",
@@ -185,25 +186,22 @@ export function createJourney() {
         to: stage.at(1),
         arrive: { turns: 1, lift: 1.2 },
         pose: (y) => {
-          const focus = focusAt(stage.progress(y), n);
-          const i = Math.min(n - 2, Math.floor(focus));
+          const focus = insideFocusAt(stage.progress(y), windows);
+          const i = Math.min(windows - 2, Math.floor(focus));
           const t = focus - i;
-          if (t <= 0.0001) return onWindow(i);
-          if (t >= 0.9999) return onWindow(i + 1);
-          return travel(onWindow(i), onWindow(i + 1), t, { turns: 1, lift: 1.4, ease: false });
+          if (t <= 0.0001) return onPane(i);
+          if (t >= 0.9999) return onPane(i + 1);
+          return travel(onPane(i), onPane(i + 1), t, { turns: 1, lift: 1.4, ease: false });
         },
       });
     }
 
-    // Statement: after each fact's full stop, hopping down to the next fact as it comes up.
+    // Statement: after the full stop of the fact on stage, hopping to the next one's as the
+    // headlines roll over.
     const statement = one('[data-glyph-section="statement"]');
     const spots = all('[data-glyph="statement-spot"]');
-    if (statement && spots.length) {
-      // The scroll position at which each spot's baseline is 58% down the screen.
-      const marks = spots.map((spot) => {
-        const box = docBox(spot);
-        return box.top + box.height - vh * 0.58;
-      });
+    if (statement && spots.length > 1) {
+      const stage = pinned(statement);
       const n = spots.length;
       const onSpot = (i: number) => {
         const r = spots[i]!.getBoundingClientRect();
@@ -214,18 +212,16 @@ export function createJourney() {
       };
       next.push({
         name: "statement",
-        from: marks[0]!,
-        to: marks[n - 1]! + vh * 0.12,
+        from: stage.at(0),
+        to: stage.at(1),
         arrive: { turns: 1, lift: 1 },
         pose: (y) => {
-          let i = 0;
-          while (i < n - 1 && y >= marks[i + 1]!) i++;
-          if (i >= n - 1) return onSpot(n - 1);
-          // Sit for the first part of the way, then hop.
-          const hop = range((y - marks[i]!) / (marks[i + 1]! - marks[i]!), [0.4, 0.95]);
-          if (hop <= 0) return onSpot(i);
-          if (hop >= 1) return onSpot(i + 1);
-          return travel(onSpot(i), onSpot(i + 1), hop, { turns: 1, lift: 1.5 });
+          const focus = statementFocusAt(stage.progress(y), n);
+          const i = Math.min(n - 2, Math.floor(focus));
+          const t = focus - i;
+          if (t <= 0.0001) return onSpot(i);
+          if (t >= 0.9999) return onSpot(i + 1);
+          return travel(onSpot(i), onSpot(i + 1), t, { turns: 1, lift: 1.5, ease: false });
         },
       });
     }

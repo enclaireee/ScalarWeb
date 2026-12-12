@@ -147,6 +147,14 @@ const PATHS = {
       <path d="M17.5 3.5v3.25h-3.25M6.5 20.5v-3.25h3.25" />
     </>
   ),
+  wifi: (
+    <>
+      <path d="M4.25 9.75a11 11 0 0 1 15.5 0" />
+      <path d="M7.1 12.75a7 7 0 0 1 9.8 0" />
+      <path d="M9.95 15.75a2.9 2.9 0 0 1 4.1 0" />
+      <circle cx="12" cy="18.6" r="1.05" fill="currentColor" stroke="none" />
+    </>
+  ),
   pause: <path d="M9 6.5v11M15 6.5v11" strokeWidth="2.25" />,
   play: <path d="M8.5 6.25v11.5l9-5.75z" fill="currentColor" />,
   share: (
