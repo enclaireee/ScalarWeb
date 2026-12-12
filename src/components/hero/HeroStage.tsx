@@ -1,13 +1,6 @@
 "use client";
 
-import {
-  m,
-  useMotionTemplate,
-  useMotionValue,
-  useMotionValueEvent,
-  useScroll,
-  useTransform,
-} from "motion/react";
+import { m, useMotionValue, useMotionValueEvent, useScroll, useTransform } from "motion/react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type Ref } from "react";
 import Image from "next/image";
 import glyphImage from "@/assets/brand/scalar-glyph-3d.png";
@@ -77,8 +70,6 @@ function ScrollStage({ downloadHref, meta, example }: HeroStageProps) {
 
   const copyOpacity = useTransform(p, [...T.copyOut], [1, 0]);
   const copyY = useTransform(p, [0, 0.12], [0, -70]);
-  const copyBlur = useTransform(p, [...T.copyOut], [0, 12]);
-  const copyFilter = useMotionTemplate`blur(${copyBlur}px)`;
   const keysOpacity = useTransform(
     p,
     [T.keysIn[0], T.keysIn[1], T.keysOut[0], T.keysOut[1]],
@@ -101,6 +92,17 @@ function ScrollStage({ downloadHref, meta, example }: HeroStageProps) {
   const caption2Y = useTransform(p, [...T.caption2], [16, 0]);
   // The flat mark holds the slot while the glass is in it.
   const markOpacity = useTransform(p, (v) => (v >= T.swap && v < T.release ? 1 : 0));
+  // Out of the render tree while they can't be seen. Opacity 0 alone leaves the bar's blurred
+  // glass (backdrop-filter) composited, and some browsers keep a ghost of it over the opening.
+  const copyVisibility = useTransform(p, (v) => (v > T.copyOut[1] ? "hidden" : "visible"));
+  const barVisibility = useTransform(p, (v) => (v <= T.drop[0] ? "hidden" : "visible"));
+  const keysVisibility = useTransform(p, (v) =>
+    v <= T.keysIn[0] || v >= T.keysOut[1] ? "hidden" : "visible",
+  );
+  const caption1Visibility = useTransform(p, (v) =>
+    v <= T.caption1[0] || v >= T.caption1[3] ? "hidden" : "visible",
+  );
+  const caption2Visibility = useTransform(p, (v) => (v <= T.caption2[0] ? "hidden" : "visible"));
 
   // Bar size in px: a drop the size of the input row that grows into the full bar.
   const barWidth = useTransform([grow, unit, frameWidth], ([g, u, w]: number[]) =>
@@ -175,14 +177,18 @@ function ScrollStage({ downloadHref, meta, example }: HeroStageProps) {
         className="hero-view sticky top-0 h-svh overflow-hidden"
       >
         {/* The paper. The glass bends a copy of it drawn in its own scene (glass-scene.ts). */}
-        <m.div aria-hidden="true" style={{ opacity: copyOpacity }} className="hero-paper" />
+        <m.div
+          aria-hidden="true"
+          style={{ opacity: copyOpacity, visibility: copyVisibility }}
+          className="hero-paper"
+        />
         {/* Without JavaScript the glass's render stands in, with the same orange light. Lazy,
             so it never loads while the live glass is on the page. */}
         <div aria-hidden="true" className="hero-still-glyph hero-still-glyph--standby">
           <Image src={glyphImage} alt="" sizes="40vh" loading="lazy" className="h-full w-auto" />
         </div>
         <m.div
-          style={{ opacity: copyOpacity, y: copyY, filter: copyFilter }}
+          style={{ opacity: copyOpacity, y: copyY, visibility: copyVisibility }}
           className="absolute inset-0"
         >
           <Opening ref={captionRef} downloadHref={downloadHref} meta={meta} onTry={summon} />
@@ -191,13 +197,13 @@ function ScrollStage({ downloadHref, meta, example }: HeroStageProps) {
         {/* Captions for the demo. */}
         <div className="absolute inset-x-0 top-[calc(38svh-clamp(72px,11svh,120px))] px-6 text-center">
           <m.p
-            style={{ opacity: caption1, y: caption1Y }}
+            style={{ opacity: caption1, y: caption1Y, visibility: caption1Visibility }}
             className="absolute inset-x-0 font-display text-[clamp(28px,4vw,52px)] leading-none font-semibold tracking-[-0.035em] text-ink"
           >
             ⌥ Space, from any app.
           </m.p>
           <m.p
-            style={{ opacity: caption2, y: caption2Y }}
+            style={{ opacity: caption2, y: caption2Y, visibility: caption2Visibility }}
             className="absolute inset-x-0 font-display text-[clamp(28px,4vw,52px)] leading-none font-semibold tracking-[-0.035em] text-ink"
           >
             The answer, as you type.
@@ -210,7 +216,7 @@ function ScrollStage({ downloadHref, meta, example }: HeroStageProps) {
           data-glyph="hero-bar"
           className="qb-frame absolute top-[38svh] left-1/2 w-[min(600px,calc(100vw-32px))] -translate-x-1/2"
         >
-          <div className="qb relative" aria-hidden="true">
+          <m.div className="qb relative" aria-hidden="true" style={{ visibility: barVisibility }}>
             <m.div
               style={{
                 width: barWidth,
@@ -299,7 +305,7 @@ function ScrollStage({ downloadHref, meta, example }: HeroStageProps) {
                 </m.div>
               </div>
             </m.div>
-          </div>
+          </m.div>
           <p className="sr-only">
             Quick Bar demo. Input: {example.input}. The result appears as you type.
           </p>
@@ -307,7 +313,14 @@ function ScrollStage({ downloadHref, meta, example }: HeroStageProps) {
 
         <m.div
           aria-hidden="true"
-          style={{ opacity: keysOpacity, y: keysY, "--press": press } as never}
+          style={
+            {
+              opacity: keysOpacity,
+              y: keysY,
+              visibility: keysVisibility,
+              "--press": press,
+            } as never
+          }
           className="absolute top-[calc(38svh+clamp(96px,14svh,140px))] left-1/2 flex -translate-x-1/2 items-center gap-3"
         >
           <Keycap size={20} span={1.2}>

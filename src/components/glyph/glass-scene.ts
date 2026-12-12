@@ -77,6 +77,15 @@ export type Pose = {
 };
 
 const GLYPH_HEIGHT = 513.4; // icon units, the stroked glyph's bounds
+/**
+ * The canvas only covers the glyph, its shadow and its turn: a box around its centre, in glyph
+ * heights (more to the bottom right, where the key light throws the shadow).
+ */
+const BOX = { left: 0.64, right: 0.78, top: 0.64, bottom: 0.8 };
+/** Canvas sizes step in CSS px, so a glyph that grows or shrinks reallocates rarely. */
+const BOX_STEP = 64;
+/** The most device pixels the canvas may hold; a huge glyph renders at a lower density. */
+const MAX_PIXELS = 2_400_000;
 const FOV = 30;
 const DISTANCE = 2400;
 const AMBER = "#FFC21A";
@@ -159,6 +168,8 @@ uniform vec3 uEdge;
 uniform float uCoreAlpha;
 uniform float uEdgeAlpha;
 uniform vec2 uRes;
+uniform vec2 uOffset;
+uniform vec2 uSize;
 uniform vec2 uGlowPos;
 uniform float uGlowRadius;
 uniform float uGlow;
@@ -186,7 +197,8 @@ vec3 toDisplay(vec3 c) { return pow(c, vec3(1.0 / 2.2)); }
 vec3 toLinear(vec3 c) { return pow(c, vec3(2.2)); }
 
 void main() {
-  vec2 px = vUv * uRes;
+  // The canvas covers only the glyph's box; uOffset places it in the viewport (device px, y up).
+  vec2 px = uOffset + vUv * uSize;
   vec2 d = (px - uGlowPos) / vec2(uGlowRadius * 0.9, uGlowRadius * 0.7);
   float r = length(d);
   vec3 color = toDisplay(uGround);
@@ -217,9 +229,15 @@ export class GlassScene {
   private castOpacity = 0.18;
   private castPlane: Mesh;
   private key: DirectionalLight;
+  private canvas: HTMLCanvasElement;
+  /** The viewport, in CSS px, and the screen's density (capped). */
   private width = 1;
   private height = 1;
+  private maxDpr = 1;
+  /** The canvas as allocated: its box in CSS px and the density it renders at. */
+  private box = { left: 0, top: 0, width: 0, height: 0 };
   private dpr = 1;
+  private shown = false;
   private pose: Pose = {
     x: 0,
     y: 0,
@@ -245,6 +263,7 @@ export class GlassScene {
   onLost: (() => void) | null = null;
 
   constructor(canvas: HTMLCanvasElement) {
+    this.canvas = canvas;
     this.renderer = new WebGLRenderer({
       canvas,
       antialias: true,
@@ -284,6 +303,8 @@ export class GlassScene {
         uCoreAlpha: { value: 0.34 },
         uEdgeAlpha: { value: 0.16 },
         uRes: { value: new Vector2(1, 1) },
+        uOffset: { value: new Vector2() },
+        uSize: { value: new Vector2(1, 1) },
         uGlowPos: { value: new Vector2() },
         uGlowRadius: { value: 1 },
         uGlow: { value: 1 },
@@ -313,13 +334,13 @@ export class GlassScene {
 
     const radius = 33;
     const path = glyphCurve(30);
-    const stem = new Mesh(new TubeGeometry(path, 260, radius, 56, false), stemMaterial);
-    const cap = new SphereGeometry(radius, 56, 28);
+    const stem = new Mesh(new TubeGeometry(path, 180, radius, 40, false), stemMaterial);
+    const cap = new SphereGeometry(radius, 40, 20);
     const top = new Mesh(cap, topMaterial);
     top.position.copy(path.getPoint(0));
     const tail = new Mesh(cap, tailMaterial);
     tail.position.copy(path.getPoint(1));
-    const bar = new Mesh(new CapsuleGeometry(radius, 598 - 432, 28, 56), barMaterial);
+    const bar = new Mesh(new CapsuleGeometry(radius, 598 - 432, 20, 40), barMaterial);
     bar.rotation.z = Math.PI / 2;
     bar.position.copy(P(515, 472, 6));
     this.glyph.add(stem, top, tail, bar);
@@ -329,9 +350,10 @@ export class GlassScene {
     // The key light, from the top left, follows the glyph so its shadow camera stays tight.
     this.key = new DirectionalLight("#ffffff", 2.4);
     this.key.castShadow = true;
-    this.key.shadow.mapSize.set(1024, 1024);
-    this.key.shadow.radius = 22;
-    this.key.shadow.blurSamples = 24;
+    // The shadow is a soft blur, so a small map with half the radius (in texels) looks the same.
+    this.key.shadow.mapSize.set(512, 512);
+    this.key.shadow.radius = 11;
+    this.key.shadow.blurSamples = 12;
     this.key.shadow.bias = -0.0005;
     const fill = new DirectionalLight("#ffffff", 0.8);
     fill.position.set(800, -400, 600);
@@ -369,16 +391,15 @@ export class GlassScene {
     this.renderer.toneMappingExposure = theme.dark ? 1 : 0.92;
   }
 
+  /** The viewport the glyph moves in (CSS px) and the screen's density. */
   setSize(width: number, height: number, dpr: number) {
     this.width = Math.max(1, width);
     this.height = Math.max(1, height);
-    this.dpr = dpr;
-    this.renderer.setPixelRatio(dpr);
-    this.renderer.setSize(this.width, this.height, false);
+    this.maxDpr = dpr;
     this.camera.aspect = this.width / this.height;
-    this.camera.updateProjectionMatrix();
+    // Force the canvas box to be worked out again for the new viewport.
+    this.box = { left: 0, top: 0, width: 0, height: 0 };
     (this.backdrop.uniforms.uRes.value as Vector2).set(this.width * dpr, this.height * dpr);
-    this.backdrop.uniforms.uDpr.value = dpr;
     this.applyPose();
   }
 
@@ -457,9 +478,79 @@ export class GlassScene {
     camera.updateProjectionMatrix();
   }
 
+  /** Whether the glass has come to rest: drawing it less often then shows no difference. */
+  get settled() {
+    return this.introStart > 0 && this.tilt.distanceToSquared(this.pointer) < 1e-5;
+  }
+
+  /** Hides the canvas while the glyph is off screen (nothing is drawn then). */
+  hide() {
+    if (!this.shown) return;
+    this.shown = false;
+    this.canvas.style.visibility = "hidden";
+  }
+
+  /**
+   * Sizes and places the canvas over the glyph's box (clipped to the viewport) and points the
+   * camera at that part of the view. The camera's full view stays the viewport, so the glyph
+   * renders exactly as it would on a full-screen canvas, for a fraction of the pixels.
+   */
+  private placeCanvas() {
+    const { x, y, height } = this.pose;
+    const W = this.width;
+    const H = this.height;
+    const left = Math.max(0, x - height * BOX.left);
+    const right = Math.min(W, x + height * BOX.right);
+    const top = Math.max(0, y - height * BOX.top);
+    const bottom = Math.min(H, y + height * BOX.bottom);
+    const need = { width: right - left, height: bottom - top };
+    const step = (v: number, max: number) =>
+      Math.min(max, Math.ceil((v + 8) / BOX_STEP) * BOX_STEP);
+    let { width, height: tall } = this.box;
+    if (
+      need.width > width ||
+      need.height > tall ||
+      need.width < width * 0.55 ||
+      need.height < tall * 0.55 ||
+      width > W ||
+      tall > H
+    ) {
+      width = step(need.width, W);
+      tall = step(need.height, H);
+      const density = Math.sqrt(MAX_PIXELS / (width * tall));
+      this.dpr = Math.max(1, Math.min(this.maxDpr, Math.floor(density * 4) / 4));
+      this.renderer.setPixelRatio(this.dpr);
+      this.renderer.setSize(width, tall, false);
+      this.canvas.style.width = `${width}px`;
+      this.canvas.style.height = `${tall}px`;
+      this.backdrop.uniforms.uDpr.value = this.dpr;
+      (this.backdrop.uniforms.uRes.value as Vector2).set(W * this.dpr, H * this.dpr);
+      (this.backdrop.uniforms.uSize.value as Vector2).set(width * this.dpr, tall * this.dpr);
+    }
+    // Centre the canvas on the box, inside the viewport.
+    const boxLeft = Math.round(
+      Math.min(Math.max(0, (left + right) / 2 - width / 2), Math.max(0, W - width)),
+    );
+    const boxTop = Math.round(
+      Math.min(Math.max(0, (top + bottom) / 2 - tall / 2), Math.max(0, H - tall)),
+    );
+    this.box = { left: boxLeft, top: boxTop, width, height: tall };
+    this.camera.setViewOffset(W, H, boxLeft, boxTop, width, tall);
+    (this.backdrop.uniforms.uOffset.value as Vector2).set(
+      boxLeft * this.dpr,
+      (H - boxTop - tall) * this.dpr,
+    );
+    this.canvas.style.transform = `translate3d(${boxLeft}px, ${boxTop}px, 0)`;
+    if (!this.shown) {
+      this.shown = true;
+      this.canvas.style.visibility = "visible";
+    }
+  }
+
   /** Draws one frame. The glass sways a little with time and leans toward the pointer. */
   draw() {
     if (this.lost) return;
+    this.placeCanvas();
     const now = performance.now();
     const t = (now - this.start) / 1000;
     const idle = 1;

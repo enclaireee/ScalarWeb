@@ -504,6 +504,29 @@ html:not(.js) .ans-view {
 }
 
 /* ---------------------------------------------------------------------------------------- */
+/* Statement: where the ƒ sits after each fact, standing on its baseline (an empty inline   */
+/* block's bottom edge is the baseline). Read by GlyphConductor; the still render fills it   */
+/* without the live glass.                                                                    */
+/* ---------------------------------------------------------------------------------------- */
+
+.statement-spot {
+  position: relative;
+  display: inline-block;
+  width: 0.58em;
+  height: 0.9em;
+  margin-left: 0.12em;
+  pointer-events: none;
+}
+
+.statement-spot .glyph-still {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  translate: -38% 3%;
+  filter: drop-shadow(-0.05em 0.08em 0.08em rgb(255 106 16 / 0.3));
+}
+
+/* ---------------------------------------------------------------------------------------- */
 /* Shortcuts: pinned while the ƒ hops from key to key.                                       */
 /* ---------------------------------------------------------------------------------------- */
 
@@ -522,142 +545,224 @@ html:not(.js) .keys-view {
 }
 
 /* ---------------------------------------------------------------------------------------- */
-/* What's inside: the app's windows as layers in 3D, toured by scroll.                       */
-/* --w is the stage unit: every length in the scene is a multiple of it, resolved against   */
-/* the stage's own size (container units), so the scene keeps its shape at any size.         */
+/* What's inside: a table of contents beside a drafting table that holds one real window at  */
+/* a time. Window sizes are in container units of the table, so they fit at any size.       */
 /* ---------------------------------------------------------------------------------------- */
 
 .in-stage {
-  height: 560svh;
+  height: 520svh;
 }
 
-.in-space {
-  position: absolute;
-  inset-inline: 0;
-  top: 7svh;
-  height: 56svh;
+.in-grid {
+  display: grid;
+  height: 100%;
+  max-width: 1180px;
+  margin-inline: auto;
+  padding: 88px 16px max(16px, 2svh);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 16px;
+}
+
+.in-intro {
+  display: none;
+}
+
+/* The drafting table: the hero's engineering paper, sunk into the page. */
+.in-well {
+  position: relative;
   container-type: size;
-  pointer-events: none;
+  border-radius: 26px;
+  background: var(--sunken);
+  box-shadow: inset 0 0 0 1px var(--line);
+  overflow: hidden;
 }
 
-.in-camera {
-  --w: min(96cqw, 118cqh);
+.in-paper {
+  --minor: color-mix(in oklab, var(--ink) 4%, transparent);
+  --major: color-mix(in oklab, var(--ink) 8%, transparent);
   position: absolute;
   inset: 0;
-  perspective: calc(var(--w) * 2.4);
+  background-image:
+    linear-gradient(to right, var(--major) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--major) 1px, transparent 1px),
+    linear-gradient(to right, var(--minor) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--minor) 1px, transparent 1px);
+  background-size:
+    120px 120px,
+    120px 120px,
+    24px 24px,
+    24px 24px;
+  background-position: center;
+  mask-image: radial-gradient(ellipse 60% 62% at 50% 52%, #000 30%, transparent 100%);
 }
 
-.in-world {
+/* A window at its own proportions: --lw of the table's width, never taller than allows the
+   ƒ room to stand on top. Placed a little below centre for the same reason. */
+.in-window {
+  --win-w: min(calc(var(--lw) * 88cqw), calc(70cqh / var(--ratio)));
   position: absolute;
-  inset: 0;
-  transform-style: preserve-3d;
-  will-change: transform;
-}
-
-.in-layer {
-  --lw-px: calc(var(--lw) * var(--w));
-  position: absolute;
-  top: 50%;
+  top: 55%;
   left: 50%;
-  width: var(--lw-px);
-  height: calc(var(--lw-px) * var(--ratio));
-  border-radius: calc(var(--lw-px) * var(--radius));
+  width: var(--win-w);
+  height: calc(var(--win-w) * var(--ratio));
+  border-radius: calc(var(--win-w) * var(--radius));
   box-shadow:
     0 1px 3px rgba(10, 11, 14, 0.16),
-    0 calc(var(--w) * 0.05) calc(var(--w) * 0.11) calc(var(--w) * -0.035) rgba(20, 22, 32, 0.42);
+    0 30px 60px -28px rgba(20, 22, 32, 0.45);
   backface-visibility: hidden;
   will-change: transform, opacity;
 }
 
-/* Depth fog: the ground's colour over a window, so far windows fade without turning clear. */
-.in-fog {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: var(--canvas);
-  opacity: 0;
-  pointer-events: none;
-  will-change: opacity;
+.dark .in-window {
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.1),
+    0 1px 3px rgba(0, 0, 0, 0.5),
+    0 30px 60px -28px rgba(0, 0, 0, 0.8);
 }
 
-/* Where the ƒ stands on a window (the middle of its top edge), read by GlyphConductor. */
+/* Where the ƒ stands on a window, read by GlyphConductor. */
 .in-top {
   position: absolute;
   top: 0;
-  left: 50%;
+  left: 78%;
   width: 2px;
   height: 2px;
   margin-left: -1px;
   pointer-events: none;
 }
 
-/* One stage unit long, so the conductor can size the ƒ to the scene. */
-.in-ruler {
-  position: absolute;
-  width: var(--w);
-  height: 0;
+/* Narrow screens: the chapter in focus cross-fades under the table. */
+.in-mobile-copy {
+  opacity: 0;
+  translate: 0 10px;
   visibility: hidden;
+  transition:
+    opacity 380ms var(--ease-glass),
+    translate 520ms var(--ease-glass),
+    visibility 0s 380ms;
 }
 
-.dark .in-layer {
-  box-shadow:
-    0 0 0 1px rgba(255, 255, 255, 0.1),
-    0 1px 3px rgba(0, 0, 0, 0.5),
-    0 calc(var(--w) * 0.05) calc(var(--w) * 0.11) calc(var(--w) * -0.035) rgba(0, 0, 0, 0.75);
+.in-mobile-copy[data-open] {
+  opacity: 1;
+  translate: 0 0;
+  visibility: visible;
+  transition:
+    opacity 520ms var(--ease-glass) 80ms,
+    translate 620ms var(--ease-glass) 80ms,
+    visibility 0s;
 }
 
-/* Where the glass ƒ stands on the stack: the box of its render (scalar-glyph-3d.png), which
-   GlyphConductor reads to place the live glyph. Pivots on its foot to face the camera. */
-.in-glyph {
+/* The index: one row per chapter, a stroke beside it that fills as you read. */
+.in-item {
+  position: relative;
+  padding-left: 22px;
+}
+
+.in-item-rail {
   position: absolute;
-  top: 50%;
-  left: 50%;
-  width: calc(var(--w) * 0.15);
-  height: calc(var(--w) * 0.15 * var(--glyph-ratio, 1.58));
-  transform-origin: 50% 100%;
-  pointer-events: none;
+  top: 10px;
+  bottom: 10px;
+  left: 0;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--line-strong);
+  overflow: hidden;
 }
 
-/* The light the ƒ throws onto the window beneath it. */
-.in-glow {
+.in-item-fill {
   position: absolute;
-  top: 50%;
-  left: 50%;
-  width: calc(var(--w) * 0.62);
-  height: calc(var(--w) * 0.42);
-  border-radius: 50%;
-  background:
-    radial-gradient(closest-side, rgba(255, 128, 32, 0.55), transparent 72%),
-    radial-gradient(closest-side, rgba(255, 186, 72, 0.22), transparent);
+  inset: 0;
+  border-radius: inherit;
+  background: var(--ink);
+  transform-origin: top;
 }
 
-.in-copy {
-  position: absolute;
-  inset-inline: 0;
-  bottom: 0;
-  z-index: 1;
+.in-item[data-open] .in-item-fill {
+  background: linear-gradient(to bottom, var(--amber), var(--orange) 45%, var(--ember));
+}
+
+.in-item-name {
   display: flex;
-  flex-direction: column;
-  padding: 0 24px max(24px, 4svh);
+  width: 100%;
+  align-items: center;
+  gap: 14px;
+  padding-block: 8px;
+  cursor: pointer;
+  text-align: left;
+  font-family: var(--font-display);
+  font-size: clamp(22px, 2.1vw, 30px);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  color: var(--ink-3);
+  transition: color 300ms var(--ease-glass);
+}
+
+.in-item-name:hover,
+.in-item[data-open] .in-item-name {
+  color: var(--ink);
+}
+
+.in-item-keys {
+  display: flex;
+  gap: 4px;
+  opacity: 0;
+  transition: opacity 300ms var(--ease-glass);
+}
+
+.in-item[data-open] .in-item-keys {
+  opacity: 1;
+}
+
+/* The open chapter's story slides open; closed ones fold to nothing (still read aloud). */
+.in-item-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 520ms var(--ease-glass),
+    opacity 320ms var(--ease-glass);
+}
+
+.in-item-panel > div {
+  overflow: hidden;
+}
+
+.in-item[data-open] .in-item-panel {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transition:
+    grid-template-rows 520ms var(--ease-glass),
+    opacity 520ms var(--ease-glass) 120ms;
 }
 
 @media (min-width: 1024px) {
-  .in-space {
-    inset: 0 0 0 34%;
-    height: auto;
+  .in-grid {
+    grid-template-rows: none;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    align-items: center;
+    gap: clamp(32px, 4vw, 64px);
+    padding: 96px 32px 40px;
   }
 
-  .in-camera {
-    --w: min(90cqw, 116cqh);
+  .in-index {
+    align-self: center;
   }
 
-  .in-copy {
-    inset-block: 0;
-    right: auto;
-    left: max(32px, calc(50% - 600px));
-    width: min(34%, 440px);
-    justify-content: center;
-    padding: 0;
+  .in-intro {
+    display: block;
+  }
+
+  .in-well {
+    height: 100%;
+    border-radius: 30px;
+  }
+}
+
+/* Short screens keep the index and drop the introduction. */
+@media (min-width: 1024px) and (max-height: 760px) {
+  .in-intro {
+    display: none;
   }
 }
 

@@ -44,8 +44,10 @@ function LiveGlyph() {
     const journey = createJourney();
     let scene: GlassScene | null = null;
     let useSprite = false;
-    let drawn = false;
     let disposed = false;
+    // The last pose drawn, and a frame counter: a glass at rest is drawn every other frame.
+    let last = "";
+    let frameCount = 0;
 
     const resize = () => {
       journey.measure();
@@ -66,14 +68,20 @@ function LiveGlyph() {
       const p = journey.poseAt(window.scrollY);
       placeGlow(glow, p);
       if (scene) {
-        scene.setPose(toScene(p));
-        if (scene.visible) {
+        const next = toScene(p);
+        scene.setPose(next);
+        if (!scene.visible) {
+          scene.hide();
+          last = "";
+          return;
+        }
+        // Scrolling moves the glass every frame; at rest only its slow sway does, which reads
+        // the same at half the frame rate for half the GPU time.
+        const key = `${next.x.toFixed(1)},${next.y.toFixed(1)},${next.height.toFixed(1)},${next.spin.toFixed(3)},${next.roll.toFixed(3)}`;
+        frameCount++;
+        if (key !== last || !scene.settled || frameCount % 2 === 0) {
           scene.draw();
-          drawn = true;
-        } else if (drawn) {
-          // One last frame without the glyph clears the canvas.
-          scene.draw();
-          drawn = false;
+          last = key;
         }
       } else if (useSprite) {
         placeSprite(sprite, p);
@@ -151,7 +159,7 @@ function LiveGlyph() {
       <canvas
         ref={canvasRef}
         aria-hidden="true"
-        className={`pointer-events-none fixed inset-0 z-40 size-full transition-opacity duration-700 ease-out ${
+        className={`pointer-events-none fixed top-0 left-0 z-40 transition-opacity duration-700 ease-out ${
           mode === "webgl" && painted ? "opacity-100" : "opacity-0"
         }`}
       />

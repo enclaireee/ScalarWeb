@@ -109,8 +109,8 @@ in Funnel Sans: a sentence or two per idea, never a wall of text.
 The drop travels. One glass ƒ crosses the whole home page and has a job in every section, so the
 page reads as one continuous object rather than a stack of demos: it stands in the hero, pours
 into the Quick Bar's slot, becomes the lens between typed input and answer, draws the Bode curve
-like a pen and finds its −3 dB point, stands on each window of the tour, hops beside the facts and
-presses the shortcuts, docks in the nav as the mark, and comes to rest on the app icon at the
+like a pen and finds its −3 dB point, stands on each window of the tour, sits after each fact like
+its full stop, presses the shortcuts, docks in the nav as the mark, and comes to rest on the app icon at the
 close. See [The travelling ƒ](#the-travelling-ƒ).
 
 **Key Characteristics:**
@@ -186,7 +186,7 @@ needs a paragraph, show it instead.
 ## Layout
 
 Full-bleed, centred stages. The home page is a sequence of pinned scroll scenes (hero 420svh, answers
-300svh, Workbench 380svh, What's inside 560svh, shortcuts 260svh) separated by free-scrolling sections with 112–160px of vertical breathing room.
+300svh, Workbench 380svh, What's inside 520svh, shortcuts 260svh) separated by free-scrolling sections with 112–160px of vertical breathing room.
 Content columns cap at 960–1180px; reading text caps at ~68ch. On phones every scene keeps the
 same story at full width with 12–24px gutters; the glass replicas scale by container units
 (`.qb` sizes in units of `min(1px, 100cqi/600)`).
@@ -261,23 +261,24 @@ wordmark (the nav carries the name) and no haze.
 ### The travelling ƒ
 
 One glass ƒ, drawn by one fixed transparent WebGL canvas above the page and below the nav
-(`src/components/glyph/`). Each section marks where the ƒ goes with `data-glyph` anchors; the
+(`src/components/glyph/`). The canvas covers only the glyph's box, not the viewport (the camera
+renders that part of the full view with a view offset), and a glass at rest is drawn at half rate. Each section marks where the ƒ goes with `data-glyph` anchors; the
 journey (`journey.ts`) gives every section a stop with a scroll range and a pose read from those
 anchors' live positions, and between stops the ƒ travels on a short arc with one full turn,
 scaling in log space so it never looks like it is zooming. The backdrop behind the glass is drawn
 only into its transmission buffer, so it refracts the ground, paper and light while the canvas
 stays clear and the page shows through. Its warm light is a DOM glow behind all content.
 
-| Section       | The ƒ's role                                                                  |
-| ------------- | ----------------------------------------------------------------------------- |
-| Hero          | Stands on the engineering paper, then pours into the Quick Bar's slot         |
-| Answers       | The lens: typed input slides in from the right and leaves it typeset          |
-| Workbench     | A pen that draws the magnitude curve, then slides back to the −3 dB marker    |
-| What's inside | Stands on the top window, then hops from window to window as the camera dives |
-| Statement     | Walks down the right lane beside the four facts, rocking as it goes           |
-| Shortcuts     | Hops onto each key combination and presses it                                 |
-| Nav           | Docks into the mark                                                           |
-| Finale        | Comes to rest on the app icon's plate                                         |
+| Section       | The ƒ's role                                                                |
+| ------------- | --------------------------------------------------------------------------- |
+| Hero          | Stands on the engineering paper, then pours into the Quick Bar's slot       |
+| Answers       | The lens: typed input slides in from the right and leaves it typeset        |
+| Workbench     | A pen that draws the magnitude curve, then slides back to the −3 dB marker  |
+| What's inside | Stands on the top edge of the window on the table, hopping to each next one |
+| Statement     | Sits after each fact's full stop on its baseline, hopping down row by row   |
+| Shortcuts     | Hops onto each key combination and presses it                               |
+| Nav           | Docks into the mark                                                         |
+| Finale        | Comes to rest on the app icon's plate                                       |
 
 Without fast WebGL (software renderer or none) a sprite of the rendered glyph follows the same
 route. With Reduce Motion nothing travels: each section shows a `glyph-still` image instead.
@@ -295,19 +296,27 @@ of it each row is what you type (monospace, on a recessed well), left of it the 
 Scalar's typeset answer on raised glass. Both copies share widths, so a pill turns into its answer
 as it crosses the glass. Screen readers get one plain list of the examples.
 
-### What's inside (3D tour)
+### What's inside (table of contents)
 
 The app's real windows (Quick Bar, Bode plot, Workbench, History, Settings), cut from the v1.1.2
-screenshots with their own corner radius, laid out in CSS 3D. It opens on an exploded view: the
-windows stacked as layers seen from above, the travelling ƒ standing on the top one and throwing
-its light onto it. Scrolling turns the stack to face the visitor, then the camera dives through it
-one window per feature, with the feature's copy beside it and a five-step rail that jumps to
-each; the ƒ hops to the top edge of each window as it comes into focus. Motion is
-transform and opacity only (no animated blur), with a single fog layer. Waiting windows sit up and to the right under depth fog (the ground's colour laid over
-them, so they stay opaque and never show through each other); the window just shown tips toward
-the visitor and drops out of frame. Every length is a multiple of the stage unit `--w`, resolved
-in container units, so the scene keeps its shape at any size. Reduce Motion and no JavaScript get
-a still list of the same windows.
+screenshots with their own corner radius. The section pins: on the left the title, a short
+introduction and the five chapters as an index, the one in focus open with its sentence, keys and
+detail chips (a CSS transition, once per chapter); each name is a button that jumps to its
+window. Beside every chapter a 2px stroke fills as it is read, molten on the open one. On the right
+a drafting table (a sunken well holding the hero's engineering paper) shows one window at a time:
+scrolling lifts it away as the next rises into its place, and the ƒ hops from the top edge of one
+to the next. Windows are sized in the table's container units so they fit at any size; motion is
+transform and opacity only, and faded windows leave the render tree. Phones stack the table over
+the chapter in focus and a five-step rail. Reduce Motion and no JavaScript get a still list of the
+same windows.
+
+### Statement (spec sheet)
+
+The four README facts as ruled rows on the 1180px grid: the fact huge on the left with one plain
+sentence under it, its specifics as flat chips on the right (the download size comes live from
+the latest release; the licence and source chips are links). Rows light from a 3:1 dim to full ink
+as they reach the middle of the screen and stay lit. The ƒ sits in a glyph-sized space after each
+full stop, standing on the baseline, and hops down to the next fact as the visitor reads on.
 
 ### Keycaps
 

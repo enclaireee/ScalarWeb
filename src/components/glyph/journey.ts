@@ -8,8 +8,8 @@
  *   hero        stands on the paper, flies into the Quick Bar's slot, waits for the answer
  *   answers     stands still in the middle; typed math passes behind it and comes out solved
  *   workbench   draws the Bode plot with the tip of its tail, then holds the −3 dB point
- *   inside      stands on the stack of windows, then rides the window in front
- *   statement   hangs beside the lines and lights each one as it comes level
+ *   inside      stands on the window on the table, hopping to each next one as it rises
+ *   statement   sits after each fact's full stop and hops down to the next
  *   shortcuts   hops from key to key and presses them
  *   nav         rests in the nav's mark while the visitor reads the questions
  *   finale      drops onto the app icon's plate and becomes the icon
@@ -18,7 +18,7 @@
  * that isn't on the page is simply skipped.
  */
 import { T as HERO, heroPose, measureHeroLayout } from "@/components/hero/timeline";
-import { T as INSIDE, focusAt } from "@/components/inside/timeline";
+import { focusAt } from "@/components/inside/timeline";
 import { hopAt, pressAt } from "@/components/sections/shortcuts-timeline";
 import { MAG, T as WB, W, lengthAtX, magY } from "@/components/workbench/timeline";
 import {
@@ -165,64 +165,67 @@ export function createJourney() {
       });
     }
 
-    // What's inside: on the stack, then on the window in front.
+    // What's inside: on the top edge of the window on the table, hopping to the next one.
     const inside = one('[data-glyph-section="inside"]');
-    const stand = one('[data-glyph="in-stand"]');
-    const ruler = one('[data-glyph="in-ruler"]');
+    const well = one('[data-glyph="in-well"]');
     const tops = all('[data-glyph="in-top"]').sort(
       (a, b) => Number(a.dataset.index) - Number(b.dataset.index),
     );
-    if (inside && stand && ruler && tops.length > 1) {
+    if (inside && well && tops.length > 1) {
       const stage = pinned(inside);
       const n = tops.length;
-      const onStack = () => {
-        const c = centre(stand);
-        return pose(c.x, c.y, c.height * GLYPH_IN_RENDER, { shadow: 0.7 });
-      };
       const onWindow = (i: number) => {
         const c = centre(tops[i]!);
-        const h = Math.min(104, Math.max(44, ruler.getBoundingClientRect().width * 0.1));
-        return standOn(c.x, c.y, h, { shadow: 0.85 });
+        const h = Math.min(92, Math.max(44, well.getBoundingClientRect().width * 0.09));
+        return standOn(c.x, c.y, h, { shadow: 0.85, glow: 0.3, glowRadius: h * 1.6 });
       };
       next.push({
         name: "inside",
-        from: stage.at(0.02),
+        from: stage.at(0),
         to: stage.at(1),
+        arrive: { turns: 1, lift: 1.2 },
         pose: (y) => {
-          const v = stage.progress(y);
-          const step = range(v, INSIDE.step);
-          if (step < 1) return travel(onStack(), onWindow(0), step, { turns: 1, lift: 1.3 });
-          const focus = focusAt(v, n);
+          const focus = focusAt(stage.progress(y), n);
           const i = Math.min(n - 2, Math.floor(focus));
           const t = focus - i;
           if (t <= 0.0001) return onWindow(i);
           if (t >= 0.9999) return onWindow(i + 1);
-          return travel(onWindow(i), onWindow(i + 1), t, { turns: 1, lift: 1.1, ease: false });
+          return travel(onWindow(i), onWindow(i + 1), t, { turns: 1, lift: 1.4, ease: false });
         },
       });
     }
 
-    // Statement: in the lane, level with the middle of the screen.
+    // Statement: after each fact's full stop, hopping down to the next fact as it comes up.
     const statement = one('[data-glyph-section="statement"]');
-    const lane = one('[data-glyph="statement-lane"]');
-    const lines = all('[data-glyph="statement-line"]');
-    if (statement && lane && lines.length) {
-      const first = docBox(lines[0]!).top;
-      const last = docBox(lines[lines.length - 1]!).top;
-      const from = first - vh * 0.6;
+    const spots = all('[data-glyph="statement-spot"]');
+    if (statement && spots.length) {
+      // The scroll position at which each spot's baseline is 58% down the screen.
+      const marks = spots.map((spot) => {
+        const box = docBox(spot);
+        return box.top + box.height - vh * 0.58;
+      });
+      const n = spots.length;
+      const onSpot = (i: number) => {
+        const r = spots[i]!.getBoundingClientRect();
+        return standOn(r.left + r.width / 2, r.bottom, r.height, {
+          glow: 0.4,
+          glowRadius: r.height * 1.3,
+        });
+      };
       next.push({
         name: "statement",
-        from,
-        to: last - vh * 0.42,
+        from: marks[0]!,
+        to: marks[n - 1]! + vh * 0.12,
+        arrive: { turns: 1, lift: 1 },
         pose: (y) => {
-          const r = lane.getBoundingClientRect();
-          const h = Math.min(r.width * 1.3, vh * 0.34, 300);
-          const cy = Math.min(Math.max(vh * 0.5, r.top + h * 0.5), r.bottom - h * 0.5);
-          // It turns a little toward each line as it passes, never edge-on.
-          return pose(r.left + r.width / 2, cy, h, {
-            spin: Math.sin(((y - from) / vh) * Math.PI) * 0.45,
-            glow: 0.55,
-          });
+          let i = 0;
+          while (i < n - 1 && y >= marks[i + 1]!) i++;
+          if (i >= n - 1) return onSpot(n - 1);
+          // Sit for the first part of the way, then hop.
+          const hop = range((y - marks[i]!) / (marks[i + 1]! - marks[i]!), [0.4, 0.95]);
+          if (hop <= 0) return onSpot(i);
+          if (hop >= 1) return onSpot(i + 1);
+          return travel(onSpot(i), onSpot(i + 1), hop, { turns: 1, lift: 1.5 });
         },
       });
     }

@@ -3,7 +3,6 @@ import quickModeShot from "@/assets/screens/quick-mode.png";
 import quickPlotShot from "@/assets/screens/quick-plot.png";
 import settingsShot from "@/assets/screens/settings.png";
 import workbenchShot from "@/assets/screens/workbench.png";
-import glyph from "@/assets/brand/scalar-glyph-3d.png";
 import Image from "next/image";
 import type { CSSProperties } from "react";
 import { ChapterText, InsideStage, type Chapter } from "./InsideStage";
@@ -12,8 +11,7 @@ import { ChapterText, InsideStage, type Chapter } from "./InsideStage";
  * README "Features", told with the app's own windows. The screenshots are the Scalar
  * repository's docs/images for v1.1.2 (hero-quick-mode, bode-quick-plot, workbench-showcase,
  * settings-showcase), cut out of their backdrop with the window's own corner radius;
- * history.png is the History pane of workbench-showcase. The glass ƒ is docs/brand/scalar-glyph-3d.png,
- * rendered by brand/render. See SCREENSHOTS.md.
+ * history.png is the History pane of workbench-showcase. See SCREENSHOTS.md.
  *
  * Order follows a working session: a line in the Quick Bar, its plot, ⌘ ↩ into the Workbench,
  * the History beside it, and the settings that shape every answer.
@@ -78,7 +76,7 @@ const INTRO =
 export function InsideSection() {
   return (
     <>
-      <InsideStage chapters={CHAPTERS} intro={INTRO} glyph={glyph} />
+      <InsideStage chapters={CHAPTERS} intro={INTRO} />
       <InsideStill />
     </>
   );

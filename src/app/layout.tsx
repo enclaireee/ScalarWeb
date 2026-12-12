@@ -54,8 +54,11 @@ export const viewport: Viewport = {
 /**
  * Runs before the first paint: marks that JS is available (for reveal animations), applies the
  * saved or system appearance, and notes whether the visitor is on a Mac. No layout shift, no flash.
+ * It also turns off the browser's scroll restoration: the home page is a scroll story, so a
+ * reload starts it from the top instead of dropping the visitor mid-scene (links to an anchor
+ * still land on it).
  */
-const BOOT_SCRIPT = `(function(){try{var d=document.documentElement;d.classList.add('js');var t=localStorage.getItem('scalar-theme');if(t!=='light'&&t!=='dark')t='system';d.dataset.theme=t;var dark=t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);d.classList.toggle('dark',dark);var n=navigator,p=(n.userAgentData&&n.userAgentData.platform)||n.platform||n.userAgent;d.dataset.platform=/mac/i.test(p)&&!(n.maxTouchPoints>1)?'mac':'other';}catch(e){}})();`;
+const BOOT_SCRIPT = `(function(){try{if('scrollRestoration' in history)history.scrollRestoration='manual';if(!location.hash)window.scrollTo(0,0);var d=document.documentElement;d.classList.add('js');var t=localStorage.getItem('scalar-theme');if(t!=='light'&&t!=='dark')t='system';d.dataset.theme=t;var dark=t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);d.classList.toggle('dark',dark);var n=navigator,p=(n.userAgentData&&n.userAgentData.platform)||n.platform||n.userAgent;d.dataset.platform=/mac/i.test(p)&&!(n.maxTouchPoints>1)?'mac':'other';}catch(e){}})();`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
