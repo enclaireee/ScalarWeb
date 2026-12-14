@@ -1,4 +1,5 @@
 import Image from "next/image";
+import type { CSSProperties } from "react";
 import plateDark from "@/assets/brand/scalar-plate-dark.png";
 import plateLight from "@/assets/brand/scalar-plate-light.png";
 import { AppIcon } from "@/components/brand/AppIcon";
@@ -25,8 +26,11 @@ export async function Finale() {
       data-glyph-section="finale"
       className="relative isolate overflow-hidden px-6 pt-14 pb-20 text-center sm:pt-28 sm:pb-28"
     >
+      {/* The close, as one wave: the plate (where the ƒ lands) leads, the promise follows, then
+          the buttons; the meta line only fades. The plate holds still: the ƒ lands on its live
+          position, and a bobbing target would make it chase. */}
       <div data-reveal className="mx-auto w-fit">
-        <div className="float">
+        <div>
           <div
             data-glyph="finale-plate"
             className="relative size-[148px] drop-shadow-[0_36px_48px_rgba(255,106,16,0.32)] sm:size-[208px]"
@@ -53,11 +57,16 @@ export async function Finale() {
       <h2
         id="download-title"
         data-reveal
+        style={{ "--i": 1 } as CSSProperties}
         className="mx-auto mt-10 max-w-[12ch] text-[clamp(44px,7vw,96px)] leading-[0.98] font-semibold tracking-[-0.045em] text-ink sm:mt-12"
       >
         {SHORT_TAGLINE}
       </h2>
-      <div data-reveal className="mt-10 flex flex-wrap justify-center gap-3">
+      <div
+        data-reveal
+        style={{ "--i": 2 } as CSSProperties}
+        className="mt-10 flex flex-wrap justify-center gap-3"
+      >
         <ButtonLink href={release ? release.dmg.url : LATEST_RELEASE_URL} size="large">
           <Icon name="download" size={18} strokeWidth={2} />
           Download for Mac
@@ -66,7 +75,11 @@ export async function Finale() {
           What’s new
         </ButtonLink>
       </div>
-      <p data-reveal className="mt-5 text-[14px] text-ink-3">
+      <p
+        data-reveal="fade"
+        style={{ "--i": 3 } as CSSProperties}
+        className="mt-5 text-[14px] text-ink-3"
+      >
         {meta}
       </p>
     </section>

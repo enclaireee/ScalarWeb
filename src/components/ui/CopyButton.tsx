@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Icon } from "./Icon";
+import { IconSwap } from "./IconSwap";
 
 type CopyButtonProps = {
   text: string;
@@ -10,7 +10,10 @@ type CopyButtonProps = {
   className?: string;
 };
 
-/** Copies `text` and confirms with a check for a moment. Announces the result politely. */
+/**
+ * Copies `text` and confirms with a check for a moment: the copy icon turns into the check and
+ * back. Announces the result politely.
+ */
 export function CopyButton({ text, label, className = "" }: CopyButtonProps) {
   const [copied, setCopied] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -33,13 +36,9 @@ export function CopyButton({ text, label, className = "" }: CopyButtonProps) {
       type="button"
       onClick={copy}
       aria-label={label}
-      className={`inline-flex size-8 shrink-0 items-center justify-center rounded-full text-ink-2 hover:bg-line hover:text-ink ${className}`}
+      className={`inline-flex size-8 shrink-0 press-icon items-center justify-center rounded-full text-ink-2 hover:bg-line hover:text-ink ${className}`}
     >
-      <Icon
-        name={copied ? "check" : "copy"}
-        size={16}
-        className={copied ? "text-accent-text" : ""}
-      />
+      <IconSwap on={copied} from="copy" to="check" size={16} toClassName="text-accent-text" />
       <span className="sr-only" aria-live="polite">
         {copied ? "Copied" : ""}
       </span>

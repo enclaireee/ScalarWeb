@@ -94,7 +94,6 @@ function Scene({
   const gradientId = useId();
   const magnitudeRef = useRef<SVGPathElement>(null);
   const [state, setState] = useState({ edit: 0, selecting: false });
-  const [cutoff, setCutoff] = useState(Math.round(edits[0]!.fc));
 
   // Which R is on screen, and whether its value is selected for an edit.
   const editAt = (v: number) => {
@@ -125,7 +124,9 @@ function Scene({
       prev.edit === next.edit && prev.selecting === next.selecting ? prev : next,
     );
   });
-  useMotionValueEvent(fc, "change", (value) => setCutoff(Math.round(value)));
+  // The label's number follows the gliding cutoff as a motion value: Motion writes the text
+  // straight into the label, so the window doesn't re-render on every frame of the glide.
+  const cutoffLabel = useTransform(fc, (value) => `−3 dB · ${Math.round(value)} Hz`);
 
   const windowOpacity = useTransform(p, [...T.enter], [0, 1]);
   const windowY = useTransform(p, [...T.enter], [90, 0]);
@@ -153,6 +154,8 @@ function Scene({
   const markerScale = useTransform(p, [...T.marker], [0.4, 1]);
 
   const active = edits[state.edit]!;
+  // Screen readers get the settled cutoff of the value on screen, not every frame of the glide.
+  const cutoff = Math.round(active.fc);
 
   return (
     <>
@@ -359,7 +362,7 @@ function Scene({
                 }}
                 className="absolute -translate-x-[calc(100%+14px)] -translate-y-1/2 rounded-full bg-ink px-2.5 py-1 text-[12px] font-semibold whitespace-nowrap text-canvas tabular-nums sm:text-[13px]"
               >
-                −3 dB · {cutoff} Hz
+                {cutoffLabel}
               </m.span>
               <Axis />
             </div>

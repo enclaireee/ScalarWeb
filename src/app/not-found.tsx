@@ -10,9 +10,7 @@ export default function NotFound() {
   return (
     <section className="flex min-h-[86svh] items-center justify-center px-5 pt-28 pb-20 text-center">
       <div className="flex flex-col items-center">
-        <div className="float">
-          <AppIcon size={144} priority />
-        </div>
+        <AppIcon size={144} priority />
         <h1 className="mt-10 text-[clamp(36px,5vw,56px)] leading-none font-semibold tracking-[-0.035em] text-ink">
           Nothing here.
         </h1>

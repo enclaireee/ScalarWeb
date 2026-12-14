@@ -36,7 +36,7 @@ export function PlatformNote({ className = "" }: PlatformNoteProps) {
       <button
         type="button"
         onClick={share}
-        className="inline-flex items-center gap-1 rounded-[4px] font-medium text-accent-text underline-offset-2 hover:underline"
+        className="inline-flex press items-center gap-1 rounded-[4px] font-medium text-accent-text underline-offset-2 hover:underline"
       >
         <Icon name="share" size={14} />
         Send yourself the link

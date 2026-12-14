@@ -121,7 +121,7 @@ close. See [The travelling ƒ](#the-travelling-ƒ).
 - Huge, tight Funnel Display headlines; Funnel Sans for reading; the Mac's own face inside app
   replicas.
 - Motion is scroll-authored and physical: things fly, press, grow and settle with a long
-  exponential ease-out.
+  exponential ease-out. Interface motion (presses, menus, icons) is short and never in the way.
 
 ## Colors
 
@@ -155,7 +155,10 @@ Porcelain and graphite under one warm light, with molten glass as the only hue.
 flat fill. A screen without the molten glass on it should be fully neutral.
 
 **The Light Has a Source Rule.** Warm light on the ground only exists where a glass object casts
-it (the hero glyph, the icons' coloured shadow). No free-floating radial haze behind copy.
+it (the hero glyph, the icons' coloured shadow), and it travels with that object: when the ƒ
+pours into the Quick Bar's slot, its light shrinks with it to a small pool behind the slot. No
+free-floating radial haze behind copy, and no visible ring at a glow's edge (glows and paper
+masks fade on eased, many-stop gradients).
 
 ## Typography
 
@@ -222,6 +225,71 @@ Continuous, Mac-like curvature everywhere: full capsules for buttons, pills and 
 the Quick Bar; 26–32px for large panels and windows; 18–22px for wells; squircle app icons. No
 sharp corners, no side-stripe borders. Dividers are 1px hairlines in `line`.
 
+## Motion
+
+Two kinds of motion, kept apart. **Scenes** are authored by scroll: the travelling ƒ, the pinned
+demos and the windows tour move exactly as far as the visitor scrolls, on the long glass ease.
+**Interface** motion answers a press or a hover, and is short enough that nobody waits for it.
+
+### Curves and durations
+
+- **Curves** (`globals.css`, `src/lib/motion.ts` for JS): `ease-out` (cubic-bezier(0.23, 1,
+  0.32, 1)) for anything entering or answering input; `ease-in-out` (cubic-bezier(0.77, 0,
+  0.175, 1)) for something already on screen moving to a new place; `ease-glass`
+  (cubic-bezier(0.16, 1, 0.3, 1)) for the ƒ, scroll glides and the theme reveal. Never ease-in:
+  it makes an interface feel late. Colour changes may use plain `ease`.
+- **Durations** (`tokens.css`): `--dur-press` 160ms, `--dur-hover` 150ms, `--dur-enter` 220ms,
+  `--dur-exit` 150ms. Interface motion stays under 300ms, and leaving is always faster than
+  arriving. Scroll reveals run 500–600ms; jumps to an anchor take 0.5–1.2s, scaled by distance.
+
+### Named Rules
+
+**The Press Rule.** Everything pressable answers on `:active` with a scale: 0.97 for buttons and
+links (`press`), 0.95 for icon buttons and chips (`press-icon`), 0.985 for wide cards. Reduce
+Motion keeps it; it is feedback, not decoration.
+
+**The Real Hover Rule.** Hover effects only apply where there is a real pointer: Tailwind's
+`hover:` and every hover rule in `globals.css` sit behind `(hover: hover) and (pointer: fine)`,
+so a tap on a phone never leaves a button stuck in its hover state.
+
+**The Interruptible Rule.** Interface state changes are CSS transitions, not keyframes, so a
+second click mid-way reverses from where the element is. Nothing starts from `scale(0)`: a sheet
+grows from 0.96, an icon from 0.6, a callout dot from 0.6.
+
+**The No Loops Rule.** Nothing that stays on screen animates forever. A callout's ping rings once
+when it lands; icons stand still. The only idle motion is the ƒ's slow sway (drawn at half rate
+at rest) and the blink of a text caret, as in the app.
+
+**The One Entrance Rule.** A container reveals once (`data-reveal`, 12px up, out of a 4px blur);
+its children follow with a stagger that shrinks as it goes (`--i` gives 0, 78, 133, 171ms…, never
+more than 260ms), and quiet meta lines just fade (`data-reveal="fade"`).
+
+### Patterns
+
+- **Icon swap** (`IconSwap`): menu ↔ close and copy ↔ check cross-fade in place, scaling from 0.6
+  out of a 2px blur, with the leaving icon on the faster exit.
+- **Nav tuck:** the capsule narrows over 280ms while its links fade out in 120ms; on the way back
+  they fade in 100ms after it starts to widen.
+- **Phone menu sheet:** grows from the menu button (0.96, 6px up) and is inert while closed, so
+  closing it can be interrupted and no hidden link takes focus.
+- **FAQ:** an answer opens over 280ms and closes in 180ms, its text fading in just after the
+  height starts.
+- **Callouts:** dots land one after another on a quickening rhythm; each label follows its dot
+  80ms later.
+- **Live values:** the Workbench cutoff is written into the DOM by a motion value, and the hero's
+  typed input re-renders only its own line, so scrolling never re-renders a whole scene.
+
+### Accessibility and materials
+
+- **Reduce Motion** means gentler, not nothing: scenes render still and unpinned, reveals become
+  200ms fades, the menu sheet and icon swap fade without moving, and presses still scale.
+- **Reduce Transparency** turns every glass surface into a solid surface with no backdrop blur.
+  **Increase Contrast** does the same and strengthens edges and hairlines.
+- The browser chrome follows the page: `theme-color` switches with the appearance (porcelain by
+  day, graphite by night), including a manual choice that differs from the system.
+- Controls are made for touch: no tap highlight, no double-tap zoom delay
+  (`touch-action: manipulation`), and button labels can't be selected by a long press.
+
 ## Components
 
 ### Buttons
@@ -230,7 +298,8 @@ sharp corners, no side-stripe borders. Dividers are 1px hairlines in `line`.
 - **Primary:** graphite capsule with white text by day, white capsule with ink text by night, a
   specular top edge, and on hover a sliver of molten light rising inside it.
 - **Glass:** clear Liquid Glass capsule with ink text, for the secondary action.
-- **Press:** scale to 0.97 with the glass ease.
+- **Press:** scale to 0.97 over 160ms with ease-out. The hover light only appears with a real
+  pointer.
 
 ### Glass panels
 
@@ -243,7 +312,8 @@ sharp corners, no side-stripe borders. Dividers are 1px hairlines in `line`.
 
 A floating glass capsule centred 16px from the top (max 780px). Scrolling down past 480px it
 tucks to a 300px capsule holding just the mark and Download; links return on scroll up. On phones
-the links move into a glass sheet with the System/Light/Dark control. A sun/moon switch sits
+the links move into a glass sheet with the System/Light/Dark control, which grows from the menu
+button as its icon turns into a close mark. A sun/moon switch sits
 beside Download at every width (the moon by day, the sun by night): the new appearance spreads
 from it as a circle (a View Transition on the root, 620ms, ease-glass), instantly with Reduce
 Motion.
@@ -267,7 +337,8 @@ journey (`journey.ts`) gives every section a stop with a scroll range and a pose
 anchors' live positions, and between stops the ƒ travels on a short arc with one full turn,
 scaling in log space so it never looks like it is zooming. The backdrop behind the glass is drawn
 only into its transmission buffer, so it refracts the ground, paper and light while the canvas
-stays clear and the page shows through. Its warm light is a DOM glow behind all content.
+stays clear and the page shows through. Its warm light is a DOM glow behind all content that
+follows the glass and shrinks with it.
 
 | Section       | The ƒ's role                                                               |
 | ------------- | -------------------------------------------------------------------------- |
@@ -287,7 +358,8 @@ route. With Reduce Motion nothing travels: each section shows a `glyph-still` im
 
 The app's floating bar at its real geometry (600 × 62, radius 24): molten ƒ in the slot, input
 in the system face with an orange caret, typeset results below, action pills and the RAD|j chip.
-In the hero it grows out of a single drop as ⌥ and Space press.
+In the hero it grows out of a single drop as ⌥ and Space press, and the ƒ's light settles into a
+small pool behind the slot rather than spreading across the bar.
 
 ### Answers (the prism)
 
@@ -344,6 +416,7 @@ result column typeset with KaTeX) and a Bode plot whose magnitude stroke runs am
 - **Do** keep headlines to one short line in Funnel Display at 600 with negative tracking.
 - **Do** show the product through replicas of its own surfaces, driven by scroll.
 - **Do** honour Reduce Motion with a still, unpinned version of every scene.
+- **Do** give every pressable element a press scale, and keep interface motion under 300ms.
 - **Do** render the brand icon from `brand/render` rather than redrawing it by hand.
 
 ### Don't:
@@ -352,3 +425,5 @@ result column typeset with KaTeX) and a Bode plot whose magnitude stroke runs am
 - **Don't** use gradient text, eyebrow labels, emoji icons or identical card grids.
 - **Don't** nest glass in glass; inner chips use the flat `glass-chip` treatment.
 - **Don't** add a second accent hue.
+- **Don't** loop an animation on anything that stays on screen, or use ease-in for interface
+  motion.

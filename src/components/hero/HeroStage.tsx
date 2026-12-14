@@ -1,6 +1,13 @@
 "use client";
 
-import { m, useMotionValue, useMotionValueEvent, useScroll, useTransform } from "motion/react";
+import {
+  m,
+  useMotionValue,
+  useMotionValueEvent,
+  useScroll,
+  useTransform,
+  type MotionValue,
+} from "motion/react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type Ref } from "react";
 import Image from "next/image";
 import glyphImage from "@/assets/brand/scalar-glyph-3d.png";
@@ -58,7 +65,6 @@ function ScrollStage({ downloadHref, meta, example }: HeroStageProps) {
   const captionRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
-  const [typed, setTyped] = useState(0);
   const unit = useMotionValue(1);
   const frameWidth = useMotionValue(BAR.width);
   const openHeight = useMotionValue(232);
@@ -115,10 +121,6 @@ function ScrollStage({ downloadHref, meta, example }: HeroStageProps) {
     lerp((BAR.row / 2) * u, BAR.radius * u, g),
   );
 
-  useMotionValueEvent(p, "change", (v) => {
-    setTyped(Math.round(range(v, T.type) * example.input.length));
-  });
-
   // Layout: measure the stage and the bar frame, and the open bar's natural height.
   useLayoutEffect(() => {
     const view = viewRef.current;
@@ -147,7 +149,8 @@ function ScrollStage({ downloadHref, meta, example }: HeroStageProps) {
     if (!stage) return;
     const top = stage.getBoundingClientRect().top + window.scrollY;
     const distance = stage.offsetHeight - window.innerHeight;
-    glideTo(top + distance * 0.82);
+    // The demo plays during the glide, so it keeps the time to be watched.
+    glideTo(top + distance * 0.82, { duration: 1.4 });
   }, []);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -160,9 +163,6 @@ function ScrollStage({ downloadHref, meta, example }: HeroStageProps) {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [summon]);
-
-  const text = example.input.slice(0, typed);
-  const hasInput = typed > 0;
 
   return (
     <section
@@ -243,22 +243,7 @@ function ScrollStage({ downloadHref, meta, example }: HeroStageProps) {
                   >
                     <ScalarMark size={20} weight={1.15} tone="molten" className="size-20" />
                   </m.span>
-                  <span className="flex min-w-0 flex-1 items-center text-[calc(22*var(--u))] leading-none whitespace-pre text-ink tabular-nums">
-                    {hasInput ? (
-                      <>
-                        <span className="truncate">{text}</span>
-                        <Caret />
-                      </>
-                    ) : (
-                      <>
-                        <Caret />
-                        <span className="truncate text-ink-3">Calculate, solve, or plot…</span>
-                      </>
-                    )}
-                  </span>
-                  <span className="grid size-28 shrink-0 place-items-center text-ink-3">
-                    <Icon name={hasInput ? "clear" : "expand"} className="size-16" />
-                  </span>
+                  <TypedInput progress={p} input={example.input} />
                 </div>
                 <m.div style={{ opacity: resultOpacity, y: resultY }}>
                   <div className="mx-20 h-px bg-line" />
@@ -332,6 +317,39 @@ function ScrollStage({ downloadHref, meta, example }: HeroStageProps) {
         </m.div>
       </div>
     </section>
+  );
+}
+
+/**
+ * The input line, typed by the visitor's scroll. It owns the typed length, so a new letter
+ * re-renders this line alone and not the whole stage around it.
+ */
+function TypedInput({ progress, input }: { progress: MotionValue<number>; input: string }) {
+  const [typed, setTyped] = useState(0);
+  useMotionValueEvent(progress, "change", (v) => {
+    const next = Math.round(range(v, T.type) * input.length);
+    setTyped((prev) => (prev === next ? prev : next));
+  });
+  const hasInput = typed > 0;
+  return (
+    <>
+      <span className="flex min-w-0 flex-1 items-center text-[calc(22*var(--u))] leading-none whitespace-pre text-ink tabular-nums">
+        {hasInput ? (
+          <>
+            <span className="truncate">{input.slice(0, typed)}</span>
+            <Caret />
+          </>
+        ) : (
+          <>
+            <Caret />
+            <span className="truncate text-ink-3">Calculate, solve, or plot…</span>
+          </>
+        )}
+      </span>
+      <span className="grid size-28 shrink-0 place-items-center text-ink-3">
+        <Icon name={hasInput ? "clear" : "expand"} className="size-16" />
+      </span>
+    </>
   );
 }
 

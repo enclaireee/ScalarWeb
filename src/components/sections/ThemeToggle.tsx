@@ -2,6 +2,7 @@
 
 import { useEffect, useSyncExternalStore, type KeyboardEvent, type MouseEvent } from "react";
 import { Icon, type IconName } from "@/components/ui/Icon";
+import { EASE_GLASS } from "@/lib/motion";
 
 type Theme = "system" | "light" | "dark";
 
@@ -19,11 +20,27 @@ function readTheme(): Theme {
   return value === "light" || value === "dark" ? value : "system";
 }
 
+/** The browser's own chrome (the status bar and tab strip on a phone) for each appearance. */
+const CHROME = { light: "#F4F5F7", dark: "#0B0C0E" };
+
+/**
+ * Tints the browser's chrome to the chosen appearance. The page declares one theme-color per
+ * system appearance; a choice made here points both at the chosen colour, and "system" restores
+ * them, so a dark page never sits under a light status bar.
+ */
+function syncChrome(theme: Theme) {
+  document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach((meta) => {
+    const forDark = (meta.media || "").includes("dark");
+    meta.content = theme === "system" ? CHROME[forDark ? "dark" : "light"] : CHROME[theme];
+  });
+}
+
 function apply(theme: Theme) {
   const root = document.documentElement;
   root.dataset.theme = theme;
   const dark = theme === "dark" || (theme === "system" && matchMedia(DARK_QUERY).matches);
   root.classList.toggle("dark", dark);
+  syncChrome(theme);
 }
 
 /** The boot script and `apply` keep `data-theme` on <html> current; React reads it from there. */
@@ -73,6 +90,8 @@ export function ThemeSwitch() {
   const theme = useSyncExternalStore(subscribe, readTheme, () => null);
   const dark = useSyncExternalStore(subscribeDark, readDark, () => null);
   useFollowSystem(theme);
+  // A choice remembered from an earlier visit tints the browser's chrome too.
+  useEffect(() => syncChrome(readTheme()), []);
 
   function toggle(event: MouseEvent<HTMLButtonElement>) {
     const next: Theme = readDark() ? "light" : "dark";
@@ -95,7 +114,7 @@ export function ThemeSwitch() {
           { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
           {
             duration: 620,
-            easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+            easing: EASE_GLASS,
             pseudoElement: "::view-transition-new(root)",
           },
         );
@@ -113,7 +132,7 @@ export function ThemeSwitch() {
       aria-pressed={dark ?? undefined}
       aria-label="Dark appearance"
       title={dark ? "Switch to light" : "Switch to dark"}
-      className="inline-flex size-9 shrink-0 items-center justify-center rounded-full text-ink-2 hover:bg-line hover:text-ink"
+      className="inline-flex size-9 shrink-0 press-icon items-center justify-center rounded-full text-ink-2 hover:bg-line hover:text-ink"
     >
       {/* The moon by day, the sun by night: the icon names where the switch goes. */}
       <Icon name="moon" size={17} className="dark:hidden" />
@@ -162,7 +181,7 @@ export function ThemeToggle() {
             aria-label={option.label}
             title={option.label}
             onClick={() => choose(option.value)}
-            className={`inline-flex size-[26px] items-center justify-center rounded-full ${
+            className={`inline-flex size-[26px] press-icon items-center justify-center rounded-full ${
               active ? "bg-surface text-ink glass-chip" : "text-ink-3 hover:text-ink"
             }`}
           >

@@ -40,8 +40,14 @@ export function SmoothScroll() {
   return null;
 }
 
-/** Scrolls the page to `top` with the same glide as the wheel, or natively without it. */
-export function glideTo(top: number) {
-  if (instance) instance.scrollTo(top, { duration: 1.4 });
+/**
+ * Scrolls the page to `top` with the same glide as the wheel, or natively without it. The glide
+ * takes longer the further it goes (0.5–1.2s): a hop to the next window shouldn't take as long
+ * as a trip down the page. A demo that plays during the glide can ask for its own `duration`.
+ */
+export function glideTo(top: number, { duration }: { duration?: number } = {}) {
+  const distance = Math.abs(top - window.scrollY);
+  const auto = Math.min(1.2, Math.max(0.5, 0.4 + distance / 4000));
+  if (instance) instance.scrollTo(top, { duration: duration ?? auto });
   else window.scrollTo({ top, behavior: "smooth" });
 }

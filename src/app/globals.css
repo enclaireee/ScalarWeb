@@ -31,8 +31,24 @@
     -apple-system, BlinkMacSystemFont, "SF Pro Text", var(--font-funnel-sans), sans-serif;
   --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
 
+  /* Motion. Built-in CSS curves are too weak; these are the only curves on the site (see
+     DESIGN.md, Motion). Tailwind's ease-out and ease-in-out utilities take the strong ones. */
+  /* Long and explanatory: scroll scenes and one-time arrivals. */
   --ease-glass: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-press: cubic-bezier(0.3, 0, 0.2, 1);
+  /* Interface: anything entering, leaving or answering a press. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  /* Something already on screen changing shape or place. */
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+}
+
+/* Hover only where there is a precise pointer that can hover: a tap on a touch screen would
+   otherwise leave the hover style stuck on. */
+@custom-variant hover {
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      @slot;
+    }
+  }
 }
 
 @layer base {
@@ -42,6 +58,27 @@
     -webkit-text-size-adjust: 100%;
     text-rendering: optimizeLegibility;
     scrollbar-color: color-mix(in srgb, var(--ink) 22%, transparent) transparent;
+    /* Every control has its own press state; the browser's grey tap flash would fight it. */
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Controls answer a tap at once: no wait to see whether a double tap is coming. */
+  a,
+  button,
+  summary,
+  [role="button"] {
+    touch-action: manipulation;
+  }
+
+  /* Holding a control doesn't select its label. Content text stays selectable. */
+  button,
+  summary,
+  [role="button"],
+  [role="radio"],
+  .keycap {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
   }
 
   /* Anchors clear the floating nav. A margin on the target, not scroll-padding on the page:
@@ -145,11 +182,82 @@
     inset 0 0 0 0.5px var(--line-strong);
 }
 
-/* The warm pool of light the molten glass throws onto the ground. */
+/* Reduce Transparency: the glass turns frosted-solid, so text never sits on moving content.
+   Increase Contrast: solid too, with a defined edge instead of a hairline. */
+@media (prefers-reduced-transparency: reduce) {
+  :root,
+  .dark {
+    --glass: var(--surface);
+    --glass-strong: var(--surface);
+  }
+
+  .glass,
+  .in-slab,
+  .in-pin-label {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .in-slab,
+  .dark .in-slab {
+    background: var(--surface);
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root,
+  .dark {
+    --glass: var(--surface);
+    --glass-strong: var(--surface);
+    --glass-edge: var(--ink-3);
+    --line: color-mix(in srgb, var(--ink) 22%, transparent);
+    --line-strong: color-mix(in srgb, var(--ink) 34%, transparent);
+  }
+
+  .glass,
+  .in-slab,
+  .in-pin-label {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow:
+      inset 0 0 0 1px var(--glass-edge),
+      0 1px 2px var(--shadow-near);
+  }
+
+  .in-slab,
+  .dark .in-slab {
+    background: var(--surface);
+  }
+}
+
+/* The warm pool of light the molten glass throws onto the ground. Both falloffs are eased
+   (smoothstep), so the pool has no visible rim where a linear fade would stop. */
 @utility molten-glow {
   background:
-    radial-gradient(closest-side, var(--glow-core), transparent 70%),
-    radial-gradient(closest-side, var(--glow-edge), transparent);
+    radial-gradient(
+      closest-side,
+      var(--glow-core) 0%,
+      color-mix(in srgb, var(--glow-core) 95.7%, transparent) 8.75%,
+      color-mix(in srgb, var(--glow-core) 84.4%, transparent) 17.5%,
+      color-mix(in srgb, var(--glow-core) 68.4%, transparent) 26.25%,
+      color-mix(in srgb, var(--glow-core) 50%, transparent) 35%,
+      color-mix(in srgb, var(--glow-core) 31.6%, transparent) 43.75%,
+      color-mix(in srgb, var(--glow-core) 15.6%, transparent) 52.5%,
+      color-mix(in srgb, var(--glow-core) 4.3%, transparent) 61.25%,
+      transparent 70%
+    ),
+    radial-gradient(
+      closest-side,
+      var(--glow-edge) 0%,
+      color-mix(in srgb, var(--glow-edge) 95.7%, transparent) 12.5%,
+      color-mix(in srgb, var(--glow-edge) 84.4%, transparent) 25%,
+      color-mix(in srgb, var(--glow-edge) 68.4%, transparent) 37.5%,
+      color-mix(in srgb, var(--glow-edge) 50%, transparent) 50%,
+      color-mix(in srgb, var(--glow-edge) 31.6%, transparent) 62.5%,
+      color-mix(in srgb, var(--glow-edge) 15.6%, transparent) 75%,
+      color-mix(in srgb, var(--glow-edge) 4.3%, transparent) 87.5%,
+      transparent 100%
+    );
   background-size:
     62% 62%,
     100% 100%;
@@ -161,6 +269,33 @@
 /* Buttons                                                                                   */
 /* ---------------------------------------------------------------------------------------- */
 
+/* Anything pressable sinks a little under the finger, the moment it lands (not on release).
+   `scale` rather than `transform`, so it composes with any transform the element already has.
+   Colour changes on hover use the plain `ease` curve; the press uses the strong ease-out. */
+@utility press {
+  transition:
+    scale var(--dur-press) var(--ease-out),
+    color var(--dur-hover) ease,
+    background-color var(--dur-hover) ease;
+
+  /* Wide targets (cards, rows) set a gentler --press-scale: 3% of 600px is a lot of travel. */
+  &:active {
+    scale: var(--press-scale, 0.97);
+  }
+}
+
+/* Small icon buttons (36px and under) sink a touch further, or the press is lost. */
+@utility press-icon {
+  transition:
+    scale var(--dur-press) var(--ease-out),
+    color var(--dur-hover) ease,
+    background-color var(--dur-hover) ease;
+
+  &:active {
+    scale: 0.95;
+  }
+}
+
 /* Primary: a graphite capsule (white at night) with a specular top edge. */
 .action-button {
   position: relative;
@@ -171,9 +306,7 @@
     inset 0 1px 0 var(--action-rim),
     0 1px 2px var(--shadow-near),
     0 10px 28px -10px var(--shadow-far);
-  transition:
-    transform 160ms var(--ease-glass),
-    box-shadow 200ms var(--ease-glass);
+  transition: scale var(--dur-press) var(--ease-out);
 }
 
 /* On hover a sliver of molten light rises inside the capsule. */
@@ -190,27 +323,73 @@
     transparent 60%
   );
   opacity: 0;
-  transition: opacity 260ms var(--ease-glass);
+  transition: opacity 200ms ease;
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .action-button:hover::after {
     opacity: 1;
   }
 }
 
 .action-button:active {
-  transform: scale(0.97);
+  scale: 0.97;
 }
 
 /* Secondary: clear glass. */
 .quiet-button {
   color: var(--ink);
-  transition: transform 160ms var(--ease-glass);
+  transition: scale var(--dur-press) var(--ease-out);
 }
 
 .quiet-button:active {
-  transform: scale(0.97);
+  scale: 0.97;
+}
+
+/* Two icons in one place (IconSwap.tsx). */
+.icon-swap {
+  display: inline-grid;
+  place-items: center;
+}
+
+.icon-swap > * {
+  display: grid;
+  grid-area: 1 / 1;
+  transition:
+    opacity var(--dur-enter) var(--ease-out),
+    scale var(--dur-enter) var(--ease-out),
+    filter var(--dur-enter) var(--ease-out);
+}
+
+.icon-swap > [data-hidden] {
+  opacity: 0;
+  scale: 0.6;
+  filter: blur(2px);
+  transition-duration: var(--dur-exit);
+}
+
+/* The phone menu: a glass sheet that grows out of the button that opened it (top right), and
+   leaves faster than it came. It stays in the page while closed so it can animate out; `inert`
+   keeps it out of reach. Each direction's timing sits on the state it ends in. */
+.nav-sheet {
+  transform-origin: calc(100% - 26px) -8px;
+  transition:
+    opacity var(--dur-enter) var(--ease-out),
+    scale var(--dur-enter) var(--ease-out),
+    translate var(--dur-enter) var(--ease-out),
+    visibility 0s;
+}
+
+.nav-sheet:not([data-open]) {
+  opacity: 0;
+  scale: 0.96;
+  translate: 0 -6px;
+  visibility: hidden;
+  transition:
+    opacity var(--dur-exit) var(--ease-out),
+    scale var(--dur-exit) var(--ease-out),
+    translate var(--dur-exit) var(--ease-out),
+    visibility 0s var(--dur-exit);
 }
 
 /* ---------------------------------------------------------------------------------------- */
@@ -290,7 +469,20 @@ html:not(.js) [data-needs-js] {
     var(--ox) var(--oy),
     var(--ox) var(--oy),
     var(--ox) var(--oy);
-  mask-image: radial-gradient(ellipse 50% 55% at var(--ox) var(--oy), #000 25%, transparent 100%);
+  /* Eased (smoothstep) falloff, as in the glass's copy of the paper (glass-scene.ts), so the
+     refracted lines fade exactly as the visible ones do, with no edge where they end. */
+  mask-image: radial-gradient(
+    ellipse 50% 55% at var(--ox) var(--oy),
+    #000 25%,
+    rgb(0 0 0 / 0.957) 34.38%,
+    rgb(0 0 0 / 0.844) 43.75%,
+    rgb(0 0 0 / 0.684) 53.12%,
+    rgb(0 0 0 / 0.5) 62.5%,
+    rgb(0 0 0 / 0.316) 71.88%,
+    rgb(0 0 0 / 0.156) 81.25%,
+    rgb(0 0 0 / 0.043) 90.62%,
+    transparent 100%
+  );
 }
 
 .hero-still-glyph {
@@ -342,19 +534,34 @@ html:not(.js) .hero-view {
 /* Motion                                                                                    */
 /* ---------------------------------------------------------------------------------------- */
 
-/* Quiet arrivals for the few elements that aren't driven by scroll. Visible without JS. */
+/* Quiet arrivals for the few elements that aren't driven by scroll. Visible without JS.
+   A short rise out of a slight blur, once. In a group (--i = 0, 1, 2 …) the gaps shrink as
+   the group goes on (78, 55, 38, 27ms …), so it lands as one wave rather than a metronome, and
+   the whole group is in within about 260ms. `data-reveal="fade"` is for decoration: it fades
+   in place without moving. */
 .js [data-reveal] {
   transition:
-    opacity 700ms var(--ease-glass),
-    transform 900ms var(--ease-glass),
-    filter 700ms var(--ease-glass);
-  transition-delay: calc(var(--i, 0) * 70ms);
+    opacity 500ms var(--ease-out),
+    transform 600ms var(--ease-out),
+    filter 500ms var(--ease-out);
+  transition-delay: calc(min(var(--i, 0), 4) * 50ms);
+}
+
+@supports (width: calc(pow(2, 2) * 1px)) {
+  .js [data-reveal] {
+    transition-delay: calc((1 - pow(0.7, var(--i, 0))) * 260ms);
+  }
 }
 
 .js [data-reveal]:not([data-revealed]) {
   opacity: 0;
-  transform: translateY(18px) scale(0.985);
-  filter: blur(6px);
+  transform: translateY(12px);
+  filter: blur(4px);
+}
+
+.js [data-reveal="fade"]:not([data-revealed]) {
+  transform: none;
+  filter: none;
 }
 
 /* Workbench: the caret after an edit, and results that land when a value changes. */
@@ -376,7 +583,7 @@ html:not(.js) .hero-view {
 }
 
 .wb-result {
-  animation: land 520ms var(--ease-glass) both;
+  animation: land 320ms var(--ease-out) both;
 }
 
 @keyframes land {
@@ -558,7 +765,18 @@ html:not(.js) .ans-view {
     24px 24px,
     24px 24px;
   background-position: center;
-  mask-image: radial-gradient(ellipse 34% 52% at 74% 50%, #000 15%, transparent 100%);
+  mask-image: radial-gradient(
+    ellipse 34% 52% at 74% 50%,
+    #000 15%,
+    rgb(0 0 0 / 0.957) 25.62%,
+    rgb(0 0 0 / 0.844) 36.25%,
+    rgb(0 0 0 / 0.684) 46.88%,
+    rgb(0 0 0 / 0.5) 57.5%,
+    rgb(0 0 0 / 0.316) 68.12%,
+    rgb(0 0 0 / 0.156) 78.75%,
+    rgb(0 0 0 / 0.043) 89.38%,
+    transparent 100%
+  );
 }
 
 .st-grid {
@@ -760,7 +978,18 @@ html:not(.js) .ans-view {
   }
 
   .st-paper {
-    mask-image: radial-gradient(ellipse 30% 56% at 78% 50%, #000 15%, transparent 100%);
+    mask-image: radial-gradient(
+      ellipse 30% 56% at 78% 50%,
+      #000 15%,
+      rgb(0 0 0 / 0.957) 25.62%,
+      rgb(0 0 0 / 0.844) 36.25%,
+      rgb(0 0 0 / 0.684) 46.88%,
+      rgb(0 0 0 / 0.5) 57.5%,
+      rgb(0 0 0 / 0.316) 68.12%,
+      rgb(0 0 0 / 0.156) 78.75%,
+      rgb(0 0 0 / 0.043) 89.38%,
+      transparent 100%
+    );
   }
 }
 
@@ -808,11 +1037,19 @@ html:not(.js) .ans-view {
 
 .st-chip--link {
   color: var(--ink);
-  transition: color 200ms var(--ease-glass);
+  transition:
+    color var(--dur-hover) ease,
+    scale var(--dur-press) var(--ease-out);
 }
 
-.st-chip--link:hover {
-  color: var(--accent-text);
+@media (hover: hover) and (pointer: fine) {
+  .st-chip--link:hover {
+    color: var(--accent-text);
+  }
+}
+
+.st-chip--link:active {
+  scale: 0.97;
 }
 
 /* Offline: a Control Center tile and a Quick Bar line. */
@@ -1097,7 +1334,18 @@ html:not(.js) .keys-view {
     24px 24px,
     24px 24px;
   background-position: center;
-  mask-image: radial-gradient(ellipse 58% 60% at 50% 50%, #000 20%, transparent 100%);
+  mask-image: radial-gradient(
+    ellipse 58% 60% at 50% 50%,
+    #000 20%,
+    rgb(0 0 0 / 0.957) 30%,
+    rgb(0 0 0 / 0.844) 40%,
+    rgb(0 0 0 / 0.684) 50%,
+    rgb(0 0 0 / 0.5) 60%,
+    rgb(0 0 0 / 0.316) 70%,
+    rgb(0 0 0 / 0.156) 80%,
+    rgb(0 0 0 / 0.043) 90%,
+    transparent 100%
+  );
 }
 
 /* The space the panes fly through. --shift moves the windows right of centre on wide screens,
@@ -1237,10 +1485,10 @@ html:not(.js) .keys-view {
     0 0 0 2.5px rgba(255, 255, 255, 0.95),
     0 2px 10px rgba(255, 106, 16, 0.65);
   opacity: 0;
-  scale: 0.2;
+  scale: 0.6;
   transition:
-    opacity 140ms ease-out,
-    scale 160ms ease-out;
+    opacity var(--dur-exit) var(--ease-out),
+    scale var(--dur-exit) var(--ease-out);
 }
 
 .in-pin-dot::after {
@@ -1263,7 +1511,6 @@ html:not(.js) .keys-view {
   font-size: 13px;
   font-weight: 500;
   line-height: 1.15;
-  letter-spacing: -0.005em;
   color: var(--ink);
   background: linear-gradient(to bottom, var(--glass-strong), var(--glass));
   -webkit-backdrop-filter: blur(14px) saturate(1.8);
@@ -1277,9 +1524,9 @@ html:not(.js) .keys-view {
   translate: var(--dx) var(--dy);
   filter: blur(4px);
   transition:
-    opacity 140ms ease-out,
-    translate 160ms ease-out,
-    filter 140ms ease-out;
+    opacity var(--dur-exit) var(--ease-out),
+    translate var(--dur-exit) var(--ease-out),
+    filter var(--dur-exit) var(--ease-out);
 }
 
 .in-pin[data-side="right"] .in-pin-label {
@@ -1310,16 +1557,23 @@ html:not(.js) .keys-view {
   transform: translateX(-50%);
 }
 
+/* They land in reading order with shrinking gaps (0, 110, 200, 270ms …): one wave, not a
+   metronome. The label follows its dot by 80ms, so the point is made before it is named. */
+.in-pin {
+  --land: calc(var(--j) * 120ms - var(--j) * var(--j) * 10ms + 100ms);
+}
+
 [data-active] .in-pin-dot {
   opacity: 1;
   scale: 1;
   transition:
-    opacity 260ms var(--ease-glass) calc(var(--j) * 120ms + 120ms),
-    scale 520ms var(--ease-glass) calc(var(--j) * 120ms + 120ms);
+    opacity 240ms var(--ease-out) var(--land),
+    scale 360ms var(--ease-out) var(--land);
 }
 
+/* One ring as the dot lands, then it rests. A pulse that never stops is noise. */
 [data-active] .in-pin-dot::after {
-  animation: pin-ping 2.4s var(--ease-glass) calc(var(--j) * 120ms + 700ms) infinite;
+  animation: pin-ping 900ms var(--ease-out) calc(var(--land) + 120ms) 1 forwards;
 }
 
 [data-active] .in-pin-label {
@@ -1327,9 +1581,9 @@ html:not(.js) .keys-view {
   translate: 0 0;
   filter: blur(0);
   transition:
-    opacity 360ms var(--ease-glass) calc(var(--j) * 120ms + 220ms),
-    translate 620ms var(--ease-glass) calc(var(--j) * 120ms + 220ms),
-    filter 420ms var(--ease-glass) calc(var(--j) * 120ms + 220ms);
+    opacity 300ms var(--ease-out) calc(var(--land) + 80ms),
+    translate 420ms var(--ease-out) calc(var(--land) + 80ms),
+    filter 300ms var(--ease-out) calc(var(--land) + 80ms);
 }
 
 @keyframes pin-ping {
@@ -1337,7 +1591,6 @@ html:not(.js) .keys-view {
     opacity: 0.7;
     scale: 0.6;
   }
-  70%,
   100% {
     opacity: 0;
     scale: 1.9;
@@ -1423,14 +1676,21 @@ html:not(.js) .keys-view {
   font-family: var(--font-system);
   font-size: 12.5px;
   font-weight: 500;
-  letter-spacing: -0.005em;
   color: var(--ink-3);
   white-space: nowrap;
-  transition: color 200ms var(--ease-glass);
+  transition:
+    color var(--dur-hover) ease,
+    scale var(--dur-press) var(--ease-out);
 }
 
-.in-tab:hover {
-  color: var(--ink);
+@media (hover: hover) and (pointer: fine) {
+  .in-tab:hover {
+    color: var(--ink);
+  }
+}
+
+.in-tabs .in-tab:active {
+  scale: 0.95;
 }
 
 .in-tab-label {
@@ -1458,7 +1718,7 @@ html:not(.js) .keys-view {
     0 1px 2px var(--shadow-near),
     0 8px 20px -8px var(--shadow-far);
   transform-origin: center;
-  will-change: transform, width;
+  will-change: transform;
 }
 
 .dark .in-lens {
@@ -1542,7 +1802,9 @@ html:not(.js) .in-still {
   }
 }
 
-/* Questions open and close with a glide where the browser can animate to auto height. */
+/* Questions open and close with a glide where the browser can animate to auto height. The
+   answer opens in 280ms and closes faster, in 180ms: the reader has already decided to move on.
+   The rules for each direction sit on the state it ends in. */
 @supports (interpolate-size: allow-keywords) {
   .faq {
     interpolate-size: allow-keywords;
@@ -1553,14 +1815,18 @@ html:not(.js) .in-still {
     overflow: clip;
     opacity: 0;
     transition:
-      block-size 420ms var(--ease-glass),
-      opacity 320ms var(--ease-glass),
-      content-visibility 420ms allow-discrete;
+      block-size 180ms var(--ease-out),
+      opacity 120ms var(--ease-out),
+      content-visibility 180ms allow-discrete;
   }
 
   .faq[open]::details-content {
     block-size: auto;
     opacity: 1;
+    transition:
+      block-size 280ms var(--ease-out),
+      opacity 220ms var(--ease-out) 60ms,
+      content-visibility 280ms allow-discrete;
   }
 }
 
@@ -1568,24 +1834,24 @@ html:not(.js) .in-still {
   display: none;
 }
 
-/* The finale icon floats on its own light. */
-@keyframes float {
-  0%,
-  100% {
-    transform: translateY(0) rotate(0deg);
-  }
-  50% {
-    transform: translateY(-10px) rotate(-1.2deg);
-  }
+/* The plus in its chip: the chip sinks under the press; the bar turns away as it opens. */
+.faq-chip {
+  transition: scale var(--dur-press) var(--ease-out);
 }
 
-.float {
-  animation: float 7s ease-in-out infinite;
+.faq summary:active .faq-chip {
+  scale: 0.95;
+}
+
+.faq-bar {
+  transition:
+    rotate 200ms var(--ease-out),
+    opacity 200ms var(--ease-out);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .js [data-reveal] {
-    transition: opacity 150ms linear;
+    transition: opacity 200ms ease;
     transition-delay: 0ms;
   }
 
@@ -1594,26 +1860,28 @@ html:not(.js) .in-still {
     filter: none;
   }
 
-  .faq::details-content {
-    transition: none;
+  .faq::details-content,
+  .faq[open]::details-content {
+    transition: opacity 150ms ease;
   }
 
-  .float,
   .wb-caret,
   .wb-result {
     animation: none;
   }
 
-  .action-button,
-  .quiet-button,
   .keycap {
     transition: none;
   }
 
-  .action-button:active,
-  .quiet-button:active {
-    transform: none;
+  .icon-swap > [data-hidden],
+  .nav-sheet:not([data-open]) {
+    scale: 1;
+    translate: none;
+    filter: none;
   }
+
+  /* Presses keep their feedback: a 3% sink is a response, not movement. */
 }
 
 /* ---------------------------------------------------------------------------------------- */

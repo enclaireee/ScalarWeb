@@ -50,6 +50,13 @@
   --key-bottom: #eef0f3;
   --key-side: #cfd3da;
   --key-legend: #2a2c33;
+
+  /* Motion durations (curves are in globals.css @theme). Interface motion stays under 300ms;
+     whatever leaves goes faster than it came. */
+  --dur-press: 160ms; /* a press and its release */
+  --dur-hover: 150ms; /* colour on hover */
+  --dur-enter: 220ms; /* a popover, a sheet, an icon swap coming in */
+  --dur-exit: 150ms; /* the same thing leaving */
 }
 
 .dark {

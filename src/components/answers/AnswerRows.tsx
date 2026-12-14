@@ -52,7 +52,12 @@ function ScrollPrism({ rows }: { rows: Answer[][] }) {
 function StillPrism({ rows }: { rows: Answer[][] }) {
   const progress = useMotionValue(0.5);
   return (
-    <section id="math" aria-labelledby="math-title" className="relative py-28 sm:py-40">
+    // Clipped sideways: the rows are wider than the screen and would scroll the whole page.
+    <section
+      id="math"
+      aria-labelledby="math-title"
+      className="relative overflow-x-clip py-28 sm:py-40"
+    >
       <Prism rows={rows} progress={progress} still />
     </section>
   );

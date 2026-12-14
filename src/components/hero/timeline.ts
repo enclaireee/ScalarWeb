@@ -80,9 +80,6 @@ export function heroPose(v: number, layout: HeroLayout): GlyphPose {
   const y = lerp(hero.y, slotY, f) + arc;
   // The glass keeps its size while the keys arrive, then dives into the slot.
   const height = lerp(hero.height, slotH, Math.pow(f, 1.8));
-  const g = easeInOut(range(v, T.grow));
-  const barCx = bar.x + lerp(BAR.row * bar.u, bar.width, g) / 2;
-  const barCy = bar.y + BAR.row * bar.u * 0.5 + range(v, T.open) * 70 * bar.u;
   return {
     x,
     y,
@@ -90,11 +87,13 @@ export function heroPose(v: number, layout: HeroLayout): GlyphPose {
     spin: f * Math.PI * 2,
     roll: 0,
     hidden: v >= T.swap && v < T.release,
-    glowX: f < 1 ? x : barCx,
-    glowY: f < 1 ? y : barCy,
-    glowRadius: lerp(hero.height * 0.62, Math.max(slotH * 6, bar.width * 0.62 * g), easeOut(f)),
+    // The light stays with its source: it follows the glass into the slot and shrinks with it,
+    // a small warm pool behind the bar's ƒ rather than a haze across the bar's middle.
+    glowX: x,
+    glowY: y,
+    glowRadius: lerp(hero.height * 0.62, slotH * 5, easeOut(f)),
     // At rest the glass throws only a little light behind itself; its shadow carries the colour.
-    glow: lerp(0.38, 0.85, easeOut(f)),
+    glow: lerp(0.38, 0.6, easeOut(f)),
     shadow: 1,
     paper: 1 - range(v, T.copyOut),
     paperX: hero.x,

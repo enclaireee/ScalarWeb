@@ -86,10 +86,10 @@ export function Questions() {
                 {item.q}
                 <span
                   aria-hidden="true"
-                  className="relative grid size-8 shrink-0 place-items-center rounded-full text-ink-2 glass-chip"
+                  className="faq-chip relative grid size-8 shrink-0 place-items-center rounded-full text-ink-2 glass-chip group-hover:text-ink"
                 >
                   <span className="absolute h-[1.5px] w-3 rounded-full bg-current" />
-                  <span className="absolute h-3 w-[1.5px] rounded-full bg-current transition-transform duration-300 ease-glass group-open:rotate-90 group-open:opacity-0" />
+                  <span className="faq-bar absolute h-3 w-[1.5px] rounded-full bg-current group-open:rotate-90 group-open:opacity-0" />
                 </span>
               </summary>
               <div className="faq-body">

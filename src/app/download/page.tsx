@@ -44,7 +44,7 @@ export default async function DownloadPage() {
 
       <section className="px-5 pt-32 pb-16 sm:px-8 sm:pt-40">
         <div className="mx-auto max-w-[900px]">
-          <div className="float mx-auto w-fit">
+          <div className="mx-auto w-fit">
             <AppIcon size={168} priority />
           </div>
           <h1 className="mt-10 text-center text-[clamp(48px,7vw,84px)] leading-[0.98] font-semibold tracking-[-0.045em] text-ink">
@@ -172,7 +172,7 @@ export default async function DownloadPage() {
             </p>
             <a
               href={RELEASES_URL}
-              className="group glass relative mt-5 flex items-center gap-4 rounded-[20px] p-4"
+              className="group glass relative mt-5 flex press items-center gap-4 rounded-[20px] p-4 [--press-scale:0.985]"
             >
               <Icon name="github" size={22} className="text-ink" />
               <span className="flex-1 text-[15px] font-medium text-ink group-hover:underline">
