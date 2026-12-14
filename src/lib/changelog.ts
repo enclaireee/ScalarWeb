@@ -1,11 +1,13 @@
 import "server-only";
 import { cacheLife } from "next/cache";
+import { renderMath } from "./katex";
 import { REPO } from "./site";
 
 /*
  * CHANGELOG.md, fetched from the repository's main branch and parsed into its Keep a Changelog
  * structure: releases, their change groups (Added, Changed, …) and nested bullet lists. Only the
- * Markdown the file uses is understood: headings, paragraphs, lists, bold, *italics*, code, links.
+ * Markdown the file uses is understood: headings, paragraphs, lists, bold, *italics*, code, links,
+ * and inline math between dollar signs, typeset with KaTeX.
  */
 
 const CHANGELOG_RAW_URL = `https://raw.githubusercontent.com/${REPO}/main/CHANGELOG.md`;
@@ -13,6 +15,7 @@ const CHANGELOG_RAW_URL = `https://raw.githubusercontent.com/${REPO}/main/CHANGE
 export type Inline =
   | { type: "text"; value: string }
   | { type: "code"; value: string }
+  | { type: "math"; html: string }
   | { type: "strong"; children: Inline[] }
   | { type: "em"; children: Inline[] }
   | { type: "link"; href: string; children: Inline[] };
@@ -31,8 +34,19 @@ export type Release = {
   groups: ChangeGroup[];
 };
 
+// Math only counts when it looks like TeX (it has a backslash, ^ or _), so a price or a shell
+// variable stays text.
 const INLINE_PATTERN =
-  /`([^`]+)`|\*\*(.+?)\*\*|\[([^\]]+)\]\(([^)\s]+)\)|\*([^*\s](?:[^*]*[^*\s])?)\*/;
+  /`([^`]+)`|\$((?=[^$]*[\\^_])[^\s$](?:[^$]*[^\s$])?)\$|\*\*(.+?)\*\*|\[([^\]]+)\]\(([^)\s]+)\)|\*([^*\s](?:[^*]*[^*\s])?)\*/;
+
+/** Inline TeX, typeset on the server; left as written if KaTeX can't read it. */
+function math(tex: string): Inline {
+  try {
+    return { type: "math", html: renderMath(tex) };
+  } catch {
+    return { type: "text", value: "$" + tex + "$" };
+  }
+}
 
 function parseInline(source: string): Inline[] {
   const result: Inline[] = [];
@@ -44,8 +58,9 @@ function parseInline(source: string): Inline[] {
       break;
     }
     if (match.index > 0) result.push({ type: "text", value: rest.slice(0, match.index) });
-    const [whole, code, strong, linkText, href, em] = match;
+    const [whole, code, tex, strong, linkText, href, em] = match;
     if (code !== undefined) result.push({ type: "code", value: code });
+    else if (tex !== undefined) result.push(math(tex));
     else if (strong !== undefined) result.push({ type: "strong", children: parseInline(strong) });
     else if (linkText !== undefined && href !== undefined)
       result.push({ type: "link", href, children: parseInline(linkText) });

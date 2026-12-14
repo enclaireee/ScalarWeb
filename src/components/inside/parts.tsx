@@ -1,93 +1,127 @@
-import type { StaticImageData } from "next/image";
+import Image, { type StaticImageData } from "next/image";
 import type { CSSProperties } from "react";
 import { Keycap } from "@/components/ui/Keycap";
 
-/** A callout on a window: a point in the screenshot (fractions of its size) and what is there. */
-export type Pin = {
-  x: number;
-  y: number;
-  label: string;
-  /** Which side of the point the label sits on. */
-  side: Side;
-  /** On phones, where the window is small: another side, or no callout at all. */
-  phone?: Side | "hidden";
-};
-
-type Side = "left" | "right" | "top" | "bottom";
+/** A note on a window: a point in the screenshot (fractions of its size) and what is there. */
+export type Pin = { x: number; y: number; label: string };
 
 export type Chapter = {
   id: string;
   name: string;
-  /** Name in the dock: the full name on wide screens, `short` on phones. */
-  tab: string;
-  short: string;
   text: string;
   keys?: { label: string; span?: number }[];
+  /** A 2× screenshot of the window, cut out with its own corner radius. */
   image: StaticImageData;
   alt: string;
   pins: Pin[];
-  /** Width of the window in the scene, as a share of the widest (the Workbench). */
-  width: number;
 };
 
+/** Which note is pointed at: "chapter id:note index", or null. */
+export type Hot = string | null;
+
+type HotProps = { hot: Hot; onHot: (hot: Hot) => void };
+
+/** The window's size variables: its 1× width, proportions and corner radius (46 px at 2×). */
+export function windowVars(image: StaticImageData) {
+  return {
+    "--nw": image.width / 2,
+    "--ratio": image.height / image.width,
+    "--radius": 46 / image.width,
+  } as CSSProperties;
+}
+
 /**
- * The callouts on a window. They sit in the screenshot's own coordinates, so they stay on their
- * feature at any size; CSS brings them in one after another while the window is in focus.
+ * One of the app's windows with its notes numbered on it. Decorative: the chapter's text and
+ * notes say the same, and its description is read with them.
  */
-export function Pins({ pins }: { pins: Pin[] }) {
+export function Window({
+  chapter,
+  sizes,
+  glyphIndex,
+  hot,
+  onHot,
+}: { chapter: Chapter; sizes: string; glyphIndex: number } & HotProps) {
   return (
-    <span aria-hidden="true" className="in-pins">
-      {pins.map((pin, index) => (
-        <span
-          key={pin.label}
-          data-side={pin.side}
-          data-phone={pin.phone}
-          className="in-pin"
-          style={{ "--x": pin.x, "--y": pin.y, "--j": index } as CSSProperties}
-        >
-          <span className="in-pin-dot" />
-          <span className="in-pin-label">{pin.label}</span>
-        </span>
-      ))}
-    </span>
+    <>
+      <Image
+        src={chapter.image}
+        alt=""
+        sizes={sizes}
+        draggable={false}
+        className="in-shot block h-full w-full select-none"
+      />
+      <span className="in-balloons">
+        {chapter.pins.map((pin, j) => {
+          const key = `${chapter.id}:${j}`;
+          return (
+            <span
+              key={pin.label}
+              data-hot={hot === key ? "" : undefined}
+              onPointerEnter={() => onHot(key)}
+              onPointerLeave={() => onHot(null)}
+              className="in-balloon"
+              style={{ "--x": pin.x, "--y": pin.y, "--j": j } as CSSProperties}
+            >
+              {j + 1}
+            </span>
+          );
+        })}
+      </span>
+      {/* Where the ƒ stands on this window: on its top edge, toward the right. */}
+      <span data-glyph="in-top" data-index={glyphIndex} className="in-top" />
+    </>
   );
 }
 
-/** A chapter's name, its keys and its one sentence. The callouts are read out with it. */
-export function CaptionText({
+/** A chapter's name, its keys, its sentence and its numbered notes. */
+export function ChapterText({
   chapter,
   headingId,
-  as: Heading = "h3",
-}: {
-  chapter: Chapter;
-  headingId: string;
-  as?: "h3" | "p";
-}) {
+  hot,
+  onHot,
+}: { chapter: Chapter; headingId: string } & HotProps) {
   return (
     <>
-      <div className="flex flex-wrap items-center gap-x-3.5 gap-y-2">
-        <Heading
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <h3
           id={headingId}
-          className="font-display text-[clamp(26px,2.5vw,38px)] leading-[1.02] font-semibold tracking-[-0.035em] text-ink"
+          className="in-name font-display text-[clamp(28px,2.6vw,40px)] leading-[1.02] font-semibold tracking-[-0.035em]"
         >
           {chapter.name}
-        </Heading>
+        </h3>
         {chapter.keys ? (
           <span aria-hidden="true" className="flex gap-1.5">
             {chapter.keys.map((key) => (
-              <Keycap key={key.label} size={11.5} span={key.span}>
+              <Keycap key={key.label} size={12} span={key.span}>
                 {key.label}
               </Keycap>
             ))}
           </span>
         ) : null}
       </div>
-      <p className="mt-2.5 text-[15.5px] leading-[1.55] text-ink-2 lg:text-[16.5px]">
+      <p className="in-text mt-3 max-w-[42ch] text-[16px] leading-[1.6] sm:text-[17px]">
         {chapter.text}
       </p>
-      <span className="sr-only">
-        {chapter.alt} Marked on the window: {chapter.pins.map((pin) => pin.label).join("; ")}.
-      </span>
+      <span className="sr-only">{chapter.alt}</span>
+      <ol aria-label="On the window" className="in-notes mt-6 flex flex-col gap-2.5">
+        {chapter.pins.map((pin, j) => {
+          const key = `${chapter.id}:${j}`;
+          return (
+            <li
+              key={pin.label}
+              data-hot={hot === key ? "" : undefined}
+              onPointerEnter={() => onHot(key)}
+              onPointerLeave={() => onHot(null)}
+              className="in-note flex items-center gap-3 text-[15px] leading-snug"
+            >
+              <span aria-hidden="true" className="in-note-mark">
+                {j + 1}
+              </span>
+              {pin.label}
+            </li>
+          );
+        })}
+      </ol>
     </>
   );
 }

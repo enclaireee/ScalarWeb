@@ -1,78 +1,24 @@
-import { clamp01, easeSine, range } from "@/components/glyph/pose";
+import { easeSine } from "@/components/glyph/pose";
 
 /*
- * Choreography of What's inside, as fractions of the section's scroll distance.
- *
- * The scene is a flight through panes of glass. The title pane is first (focus −1), then the app's
- * windows in order (focus 0 … n − 1). Each pane holds still in front of the visitor for a while,
- * then flies past the camera as the next one comes forward out of the depth behind it.
+ * What's inside scrolls freely: the visitor reads down a list of the app's parts while a drawing
+ * of the window in question stays beside them. The window changes when the line through the
+ * middle of the viewport crosses from one part into the next (see InsideParts), and the ƒ hops
+ * from window to window across that same line.
  */
-export const T = {
-  /** The title pane is in place as the section pins; the last window holds at the end. */
-  flight: [0.02, 0.97],
-} as const;
 
-/** Share of each pane-to-pane span spent holding still at either end. */
-const HOLD = 0.28;
-
-/** Number of steps from the title pane to the last window. */
-const steps = (n: number) => Math.max(1, n);
+/** Share of the viewport's height the ƒ spends hopping from one window to the next. */
+export const HOP = 0.3;
 
 /**
- * Which pane is in focus: −1 is the title, 0 … n − 1 the windows. Integers hold, fractions are the
- * flight from one to the next, eased with half a cosine so it never rushes.
+ * Which window the ƒ is on, for the line through the middle of the viewport at document
+ * position `line`. `bounds` are the boundaries between consecutive parts. Integers rest on a
+ * window; fractions are a hop, centred on the boundary and eased with half a cosine.
  */
-export function focusAt(p: number, n: number) {
-  const s = steps(n);
-  const u = range(p, T.flight) * s;
-  const i = Math.min(s - 1, Math.floor(u));
-  return i - 1 + easeSine((u - i - HOLD) / (1 - 2 * HOLD));
-}
-
-/** The scroll progress at which pane `k` (−1 … n − 1) is in focus and still. */
-export function progressOf(k: number, n: number) {
-  const s = steps(n);
-  const [a, b] = T.flight;
-  const u = Math.min(s - HOLD / 2, Math.max(HOLD / 2, k + 1));
-  return a + ((b - a) * u) / s;
-}
-
-export type PanePose = {
-  /** Vertical offset, as a share of the stage's height. */
-  y: number;
-  scale: number;
-  opacity: number;
-  /** Depth of field, in px. */
-  blur: number;
-  /** 1 in focus, darker with distance. */
-  brightness: number;
-};
-
-/**
- * A pane's place by its distance from focus `d`. Ahead of the camera (d > 0) panes wait in a
- * stack that shrinks and rises toward the horizon, dimmer and softer the further back they are.
- * Behind it (d < 0) a pane has flown past: it swells, drops and dissolves.
- */
-export function panePose(d: number): PanePose {
-  if (d >= 0) {
-    const e = Math.min(d, 3);
-    return {
-      y: -e * 0.11,
-      scale: 1 / (1 + 0.55 * e),
-      opacity: e <= 1.6 ? 1 : clamp01(1 - (e - 1.6) / 1.1),
-      blur: Math.min(e, 2.2) * 4.5,
-      brightness: 1 - Math.min(e, 2) * 0.26,
-    };
+export function focusAt(line: number, bounds: number[], span: number) {
+  for (let k = 0; k < bounds.length; k++) {
+    const t = (line - (bounds[k]! - span / 2)) / span;
+    if (t < 1) return k + easeSine(t);
   }
-  const e = -d;
-  return {
-    y: e * 0.07,
-    scale: 1 + e * 0.95,
-    opacity: clamp01(1 - e * 1.7),
-    blur: e * 16,
-    brightness: 1,
-  };
+  return bounds.length;
 }
-
-/** How open a pane's caption is: fully at rest in focus, gone well before the pane moves far. */
-export const captionAt = (d: number) => clamp01(1 - Math.abs(d) * 2.4);

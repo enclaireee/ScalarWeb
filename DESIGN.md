@@ -189,7 +189,8 @@ needs a paragraph, show it instead.
 ## Layout
 
 Full-bleed, centred stages. The home page is a sequence of pinned scroll scenes (hero 420svh, answers
-300svh, Workbench 380svh, What's inside 640svh, statement 440svh, shortcuts 260svh) separated by free-scrolling sections with 112–160px of vertical breathing room.
+300svh, Workbench 380svh, statement 440svh, shortcuts 260svh) separated by free-scrolling sections with 112–160px of vertical breathing room. What's inside is not pinned: its list scrolls freely past a sticky drawing.
+On phones a pinned scene's stage starts below the nav (76px), so no headline sits under it.
 Content columns cap at 960–1180px; reading text caps at ~68ch. On phones every scene keeps the
 same story at full width with 12–24px gutters; the glass replicas scale by container units
 (`.qb` sizes in units of `min(1px, 100cqi/600)`).
@@ -254,10 +255,10 @@ so a tap on a phone never leaves a button stuck in its hover state.
 
 **The Interruptible Rule.** Interface state changes are CSS transitions, not keyframes, so a
 second click mid-way reverses from where the element is. Nothing starts from `scale(0)`: a sheet
-grows from 0.96, an icon from 0.6, a callout dot from 0.6.
+grows from 0.96, an icon from 0.6, a callout balloon from 0.6.
 
-**The No Loops Rule.** Nothing that stays on screen animates forever. A callout's ping rings once
-when it lands; icons stand still. The only idle motion is the ƒ's slow sway (drawn at half rate
+**The No Loops Rule.** Nothing that stays on screen animates forever. A callout lands once;
+icons stand still. The only idle motion is the ƒ's slow sway (drawn at half rate
 at rest) and the blink of a text caret, as in the app.
 
 **The One Entrance Rule.** A container reveals once (`data-reveal`, 12px up, out of a 4px blur);
@@ -274,8 +275,11 @@ more than 260ms), and quiet meta lines just fade (`data-reveal="fade"`).
   closing it can be interrupted and no hidden link takes focus.
 - **FAQ:** an answer opens over 280ms and closes in 180ms, its text fading in just after the
   height starts.
-- **Callouts:** dots land one after another on a quickening rhythm; each label follows its dot
-  80ms later.
+- **Callouts:** numbered balloons land one after another, 70ms apart, starting 160ms after
+  their window, so the window arrives first. A window comes in over 260ms (opacity) and 320ms
+  (scale from 0.98) and leaves on the faster exit. Hovering a balloon or its note lights both.
+- **Proof labels:** the statement's plate labels fade in only once the layers have spread, so a
+  label never names a plate that is still stacked.
 - **Live values:** the Workbench cutoff is written into the DOM by a motion value, and the hero's
   typed input re-renders only its own line, so scrolling never re-renders a whole scene.
 
@@ -345,7 +349,7 @@ follows the glass and shrinks with it.
 | Hero          | Stands on the engineering paper, then pours into the Quick Bar's slot      |
 | Answers       | The lens: typed input slides in from the right and leaves it typeset       |
 | Workbench     | A pen that draws the magnitude curve, then slides back to the −3 dB marker |
-| What's inside | Stands on the title, then on the top edge of the window in focus           |
+| What's inside | Stands on the top edge of the window being read, hopping to the next one   |
 | Statement     | Sits after the full stop of the fact on stage, gliding to the next one     |
 | Shortcuts     | Hops onto each key combination and presses it                              |
 | Nav           | Docks into the mark                                                        |
@@ -368,21 +372,22 @@ of it each row is what you type (monospace, on a recessed well), left of it the 
 Scalar's typeset answer on raised glass. Both copies share widths, so a pill turns into its answer
 as it crosses the glass. Screen readers get one plain list of the examples.
 
-### What's inside (a flight through the windows)
+### What's inside (a parts list)
 
-The app's real windows (Quick Bar, Bode plot, Workbench, History, Settings), cut from the v1.1.2
-screenshots with their own corner radius, stacked in depth behind a Liquid Glass title slab. The
-section pins and scrolling flies the camera through the stack: the slab lifts away and the window
-in front grows past the camera as the next one comes forward out of the haze (depth reads as
-scale, blur and a little dimming; faded windows leave the render tree). While a window is in
-focus, molten callouts land on its features one after another, each a dot with a glass label
-whose words are facts from the README ("The −3 dB point, found", "⌘ ⇧ C copies LaTeX"). The
-chapter's name, keys and one sentence sit on a glass caption beside it (below it on phones). A
-Liquid Glass tab bar at the bottom names the five windows; a lens slides between tabs with a
-stretch on its leading edge and magnifies the label under it, and each tab glides to its window.
-The ƒ stands on the slab, then on the top edge of the window in focus. Phones move a callout's
-label to another side or drop it where the window is too small. Reduce Motion and no JavaScript
-get a still list of the same windows with their callouts.
+Read like an engineering drawing's parts list. On the left, the five parts in order (Quick Mode,
+Plotter, The Workbench, History, Your conventions), each with its name, keys, one sentence and a
+short numbered list of what's on the window, in facts from the README ("The −3 dB point, found",
+"⌘ ⇧ C copies LaTeX"). On the right, a sticky drawing on the hero's engineering paper shows the
+real window of the part being read (cut from the v1.1.2 screenshots with their own corner radius,
+at no more than their real size). Numbered balloons with short leader lines point at the
+features, as on a drawing; hovering a balloon or its line in the list lights both. The part in
+the middle of the viewport is the one on the drawing; the others dim to the tertiary ink. Scroll
+is never taken over: the list scrolls freely and the window crossfades. The ƒ stands on the top
+edge of the window being read and hops to the next as the reader moves on.
+
+Phones, Reduce Motion and no JavaScript get the same list with each window above its words (on
+wide screens without motion, beside them), balloons included. Screen readers get each part's
+words and its notes as a list, and a description of the window.
 
 ### Statement (four facts, each proved)
 
@@ -392,7 +397,7 @@ the latest release) and "Free. The code is on GitHub." Each headline rolls in le
 (clipped, a short turn on the X axis) after the last one has rolled out; the ƒ sits after its
 full stop. Beside it a Liquid Glass card plays a small proof as the visitor scrolls: the Wi‑Fi
 switch turns off and an integral still answers; the C++17 engine, AppKit and SwiftUI separate as
-isometric plates; the .dmg downloads and its SHA-256 settles into "Verified"; a terminal clones
+isometric plates, each named on a leader from its corner; the .dmg downloads and its SHA-256 settles into "Verified"; a terminal clones
 the repository and offers the licence and source links. A molten sweep crosses the card at each
 change and four short strokes under the copy fill as the facts are read. Reduce Motion and no
 JavaScript get the four facts as a still list with each proof at its end state.

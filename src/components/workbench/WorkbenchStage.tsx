@@ -65,7 +65,7 @@ function ScrollWorkbench(props: StageProps) {
       data-glyph-section="workbench"
       className="wb-stage relative h-[380svh]"
     >
-      <div className="wb-view sticky top-0 isolate flex h-svh flex-col items-center justify-center overflow-hidden px-3 sm:px-6">
+      <div className="wb-view sticky top-0 isolate flex h-svh flex-col items-center justify-center overflow-hidden px-3 pt-[76px] sm:px-6 sm:pt-0">
         <Scene {...props} progress={scrollYProgress} />
       </div>
     </section>
@@ -124,9 +124,6 @@ function Scene({
       prev.edit === next.edit && prev.selecting === next.selecting ? prev : next,
     );
   });
-  // The label's number follows the gliding cutoff as a motion value: Motion writes the text
-  // straight into the label, so the window doesn't re-render on every frame of the glide.
-  const cutoffLabel = useTransform(fc, (value) => `−3 dB · ${Math.round(value)} Hz`);
 
   const windowOpacity = useTransform(p, [...T.enter], [0, 1]);
   const windowY = useTransform(p, [...T.enter], [90, 0]);
@@ -149,12 +146,18 @@ function Scene({
   const phasePath = useTransform(fc, (f) => curve(f, "phase"));
   const areaPath = useTransform(fc, (f) => curve(f, "area"));
   const markerX = useTransform(fc, (f) => xAt(Math.log10(f)));
-  const markerLeft = useTransform(markerX, (x) => `${(x / W) * 100}%`);
+  // The marker glides; its label sits left of it, but never runs out over the axis labels.
+  const tagRef = useRef<HTMLSpanElement>(null);
+  const tagLeft = useTransform(
+    markerX,
+    (x) => `max(${(x / W) * 100}%, ${(tagRef.current?.offsetWidth ?? 0) + 14}px)`,
+  );
   const markerOpacity = useTransform(p, [...T.marker], [0, 1]);
   const markerScale = useTransform(p, [...T.marker], [0.4, 1]);
 
   const active = edits[state.edit]!;
-  // Screen readers get the settled cutoff of the value on screen, not every frame of the glide.
+  // The label and screen readers say the scratchpad's cutoff, as soon as R changes; only the
+  // marker and the curve glide to it.
   const cutoff = Math.round(active.fc);
 
   return (
@@ -354,15 +357,16 @@ function Scene({
               {/* Labels in HTML so they stay crisp at any size. The −3 dB label sits to the left
                   of its point: the ƒ stands on the point, rising up and to the right of it. */}
               <m.span
+                ref={tagRef}
                 aria-hidden="true"
                 style={{
-                  left: markerLeft,
+                  left: tagLeft,
                   top: `${(magY(-3) / H) * 100}%`,
                   opacity: markerOpacity,
                 }}
-                className="absolute -translate-x-[calc(100%+14px)] -translate-y-1/2 rounded-full bg-ink px-2.5 py-1 text-[12px] font-semibold whitespace-nowrap text-canvas tabular-nums sm:text-[13px]"
+                className="absolute -translate-x-[calc(100%+14px)] -translate-y-1/2 rounded-full bg-ink px-2 py-1 text-[11px] font-semibold whitespace-nowrap text-canvas tabular-nums sm:px-2.5 sm:text-[13px]"
               >
-                {cutoffLabel}
+                −3 dB · {cutoff} Hz
               </m.span>
               <Axis />
             </div>
@@ -432,7 +436,9 @@ function Axis() {
       {freq.map((label, index) => (
         <span
           key={label}
-          className="absolute top-full mt-2 -translate-x-1/2"
+          className={`absolute top-full mt-2 ${
+            index === freq.length - 1 ? "-translate-x-full" : "-translate-x-1/2"
+          }`}
           style={{ left: `${index * 25}%` }}
         >
           {label}

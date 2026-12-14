@@ -17,7 +17,10 @@ export const metadata: Metadata = {
 };
 
 export default async function ChangelogPage() {
-  const releases = await getChangelog();
+  // An empty Unreleased section says nothing, so it isn't shown.
+  const releases = (await getChangelog())?.filter(
+    (release) => release.id !== "unreleased" || release.groups.length > 0,
+  );
 
   return (
     <div className="px-5 pt-36 pb-28 sm:px-8 sm:pt-44">
@@ -97,11 +100,6 @@ export default async function ChangelogPage() {
                   </header>
 
                   <div className="max-w-[62ch] space-y-8">
-                    {release.groups.length === 0 ? (
-                      <p className="text-[15px] leading-relaxed text-ink-2">
-                        Nothing new on the main branch since the last release.
-                      </p>
-                    ) : null}
                     {release.groups.map((group) => (
                       <div key={group.title}>
                         <h3 className="text-[17px] font-semibold tracking-[-0.01em] text-ink">

@@ -8,10 +8,16 @@ export function InlineMarkdown({ nodes }: { nodes: Inline[] }) {
         return node.value;
       case "code":
         return (
-          <code key={index} className="bg-quiet rounded-[5px] px-1.5 py-0.5 text-[0.88em] text-ink">
+          <code
+            key={index}
+            className="bg-quiet rounded-[5px] px-1.5 py-0.5 text-[0.88em] text-ink [font-variant-ligatures:none]"
+          >
             {node.value}
           </code>
         );
+      case "math":
+        // Typeset on the server by KaTeX from the changelog's own text.
+        return <span key={index} dangerouslySetInnerHTML={{ __html: node.html }} />;
       case "strong":
         return (
           <strong key={index} className="font-semibold text-ink">

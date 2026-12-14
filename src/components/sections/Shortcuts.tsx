@@ -34,7 +34,7 @@ function ScrollShortcuts() {
       data-glyph-section="shortcuts"
       className="keys-stage relative"
     >
-      <div className="keys-view sticky top-0 flex h-svh flex-col items-center justify-center px-6">
+      <div className="keys-view sticky top-0 flex h-svh flex-col items-center justify-center px-6 pt-[76px] sm:pt-0">
         <Board progress={scrollYProgress} />
       </div>
     </section>
@@ -62,7 +62,7 @@ function Board({ progress }: { progress?: MotionValue<number> }) {
         Every part of Scalar is a keystroke away, from opening the bar to copying the answer as
         LaTeX.
       </p>
-      <ul className="mx-auto mt-28 grid w-full max-w-[1040px] grid-cols-2 gap-x-6 gap-y-24 sm:mt-32 lg:grid-cols-4 lg:gap-x-10">
+      <ul className="mx-auto mt-16 grid w-full max-w-[1040px] grid-cols-2 gap-x-6 gap-y-16 sm:mt-32 sm:gap-y-24 lg:grid-cols-4 lg:gap-x-10">
         {KEYS.map((item, index) => (
           <Combo key={item.action} item={item} index={index} progress={progress} />
         ))}
@@ -83,7 +83,8 @@ function Combo({
   const fallback = useTransform(() => 0);
   const source = progress ?? fallback;
   const press = useTransform(source, (v) => (progress ? pressAt(index, v) : 0));
-  const lit = useTransform(source, (v) => (progress ? 0.42 + 0.58 * litAt(index, v) : 1));
+  // Unlit labels stay readable: 60% of ink is about 4.9:1 on porcelain.
+  const lit = useTransform(source, (v) => (progress ? 0.6 + 0.4 * litAt(index, v) : 1));
   return (
     <li className="flex flex-col items-center gap-5">
       <m.span data-glyph="sc-keys" className="flex gap-2" style={{ "--press": press } as never}>

@@ -81,12 +81,14 @@ export function OfflineProof({ u }: ProofProps) {
 /** Native: the app comes apart into the layers it is made of. */
 const LAYERS = [
   { name: "C++17 engine", note: "the algebra", molten: true },
-  { name: "AppKit", note: "windows and menus" },
+  { name: "AppKit", note: "windows, menus" },
   { name: "SwiftUI", note: "the views" },
 ];
 
 export function NativeProof({ u }: ProofProps) {
   const spread = useTransform(u, (v) => easeInOut(seg(v, 0.2, 0.55)));
+  // The labels come in once the plates are far enough apart to be told apart.
+  const tags = useTransform(spread, (s) => seg(s, 0.55, 1));
   const chips = useTransform(u, (v) => seg(v, 0.52, 0.64));
   return (
     <div className="st-proof-body items-center">
@@ -96,6 +98,9 @@ export function NativeProof({ u }: ProofProps) {
             <Plate key={layer.name} layer={layer} k={k} spread={spread} />
           ))}
         </div>
+        {LAYERS.map((layer, k) => (
+          <PlateTag key={layer.name} layer={layer} k={k} spread={spread} tags={tags} />
+        ))}
       </div>
       <m.ul className="flex flex-wrap justify-center gap-2" style={{ opacity: chips }}>
         <li className="st-chip">No Electron</li>
@@ -104,6 +109,9 @@ export function NativeProof({ u }: ProofProps) {
     </div>
   );
 }
+
+/** How far plate `k` stands above the first, in px along the stack. */
+const lift = (k: number, spread: number) => k * (12 + 46 * spread);
 
 function Plate({
   layer,
@@ -114,15 +122,43 @@ function Plate({
   k: number;
   spread: MotionValue<number>;
 }) {
-  const transform = useTransform(spread, (s) => `translateZ(${(k * (12 + 46 * s)).toFixed(2)}px)`);
+  const transform = useTransform(spread, (s) => `translateZ(${lift(k, s).toFixed(2)}px)`);
   return (
     <m.div
       className={`st-plate ${layer.molten ? "st-plate--molten" : ""}`}
       style={{ transform, zIndex: k }}
     >
-      <span className="text-[15px] font-semibold tracking-[-0.01em] text-ink">{layer.name}</span>
-      <span className="text-[11.5px] text-ink-3">{layer.note}</span>
+      <span className="sr-only">{layer.name}</span>
     </m.div>
+  );
+}
+
+/**
+ * A plate's name, flat on the page beside its right corner, with a leader to it. It sits outside
+ * the 3D scene (text in it is skewed, and hidden by the layers' depth sorting); CSS places it where
+ * the scene draws that corner, from the plate's lift.
+ */
+function PlateTag({
+  layer,
+  k,
+  spread,
+  tags,
+}: {
+  layer: (typeof LAYERS)[number];
+  k: number;
+  spread: MotionValue<number>;
+  tags: MotionValue<number>;
+}) {
+  const d = useTransform(spread, (s) => lift(k, s));
+  return (
+    <m.span className="st-plate-tag" style={{ "--d": d, opacity: tags } as never}>
+      <span className="st-plate-label">
+        <span className="block text-[13px] font-semibold tracking-[-0.01em] text-ink sm:text-[14px]">
+          {layer.name}
+        </span>
+        <span className="block text-[11.5px] text-ink-3 sm:text-[12px]">{layer.note}</span>
+      </span>
+    </m.span>
   );
 }
 
@@ -203,8 +239,11 @@ export function SizeProof({ u, download }: ProofProps & { download: DownloadFact
   );
 }
 
-/** Source: the clone command types itself out; the licence and the code are a click away. */
-const CLONE = `git clone ${REPO_URL}`;
+/**
+ * Source: the clone command types itself out; the licence and the code are a click away. The URL
+ * goes on a continuation line, as in a real shell, so it never breaks mid-word.
+ */
+const CLONE = `git clone \\\n  ${REPO_URL}`;
 
 export function SourceProof({ u, onFocusLink }: ProofProps & { onFocusLink?: () => void }) {
   const typed = useTransform(u, (v) =>
@@ -221,18 +260,21 @@ export function SourceProof({ u, onFocusLink }: ProofProps & { onFocusLink?: () 
           <span className="st-term-light" />
           <span className="st-term-light" />
         </div>
-        <p className="font-mono text-[12.5px] leading-[1.6] break-all text-ink">
+        <p className="font-mono text-[11.5px] leading-[1.6] whitespace-pre text-ink sm:text-[12.5px]">
           <span className="text-accent-text">$ </span>
           <m.span>{typed}</m.span>
           <m.span className="wb-caret" style={{ opacity: typing }} />
         </p>
         <m.p
-          className="font-mono text-[12.5px] leading-[1.6] text-ink-3"
+          className="font-mono text-[11.5px] leading-[1.6] text-ink-3 sm:text-[12.5px]"
           style={{ opacity: output }}
         >
           Cloning into &apos;Scalar&apos;...
         </m.p>
-        <m.p className="font-mono text-[12.5px] leading-[1.6] text-ink" style={{ opacity: next }}>
+        <m.p
+          className="font-mono text-[11.5px] leading-[1.6] text-ink sm:text-[12.5px]"
+          style={{ opacity: next }}
+        >
           <span className="text-accent-text">$ </span>
           <span className="wb-caret" />
         </m.p>

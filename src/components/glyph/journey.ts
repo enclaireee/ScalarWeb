@@ -8,7 +8,7 @@
  *   hero        stands on the paper, flies into the Quick Bar's slot, waits for the answer
  *   answers     stands still in the middle; typed math passes behind it and comes out solved
  *   workbench   draws the Bode plot with the tip of its tail, then holds the −3 dB point
- *   inside      stands on the pane in focus, hopping to each window as it flies forward
+ *   inside      stands on the window being read, hopping to the next part's window
  *   statement   sits after the full stop of the fact on stage and hops to the next
  *   shortcuts   hops from key to key and presses them
  *   nav         rests in the nav's mark while the visitor reads the questions
@@ -18,7 +18,7 @@
  * that isn't on the page is simply skipped.
  */
 import { T as HERO, heroPose, measureHeroLayout } from "@/components/hero/timeline";
-import { focusAt as insideFocusAt } from "@/components/inside/timeline";
+import { HOP, focusAt as insideFocusAt } from "@/components/inside/timeline";
 import { hopAt, pressAt } from "@/components/sections/shortcuts-timeline";
 import { focusAt as statementFocusAt } from "@/components/statement/timeline";
 import { MAG, T as WB, W, lengthAtX, magY } from "@/components/workbench/timeline";
@@ -166,32 +166,38 @@ export function createJourney() {
       });
     }
 
-    // What's inside: on the top edge of the pane in focus (the title, then each window), hopping
-    // to the next one as it comes forward. Tops are ordered by pane, the title pane first (−1).
+    // What's inside: on the top edge of the window being read, hopping to the next one as the
+    // line through the middle of the viewport crosses into the next part. The windows are drawn
+    // once beside the list (wide screens) or above each part (phones): only the shown ones count.
     const inside = one('[data-glyph-section="inside"]');
-    const tops = all('[data-glyph="in-top"]').sort(
-      (a, b) => Number(a.dataset.index) - Number(b.dataset.index),
-    );
-    if (inside && tops.length > 1) {
-      const stage = pinned(inside);
-      const windows = tops.length - 1;
-      const onPane = (k: number) => {
-        const c = centre(tops[k + 1]!);
+    const byIndex = (a: HTMLElement, b: HTMLElement) =>
+      Number(a.dataset.index) - Number(b.dataset.index);
+    const tops = all('[data-glyph="in-top"]')
+      .filter((top) => top.getClientRects().length > 0)
+      .sort(byIndex);
+    const parts = all("[data-in-entry]").sort(byIndex);
+    if (inside && parts.length > 0 && tops.length === parts.length) {
+      const boxes = parts.map(docBox);
+      const bounds = boxes.slice(0, -1).map((box) => box.top + box.height);
+      const last = boxes[boxes.length - 1]!;
+      const span = vh * HOP;
+      const onWindow = (k: number) => {
+        const c = centre(tops[k]!);
         const h = Math.min(88, Math.max(46, window.innerWidth * 0.055));
         return standOn(c.x, c.y, h, { shadow: 0.85, glow: 0.32, glowRadius: h * 1.6 });
       };
       next.push({
         name: "inside",
-        from: stage.at(0),
-        to: stage.at(1),
+        from: boxes[0]!.top - vh * 0.75,
+        to: last.top + last.height - vh * 0.5,
         arrive: { turns: 1, lift: 1.2 },
         pose: (y) => {
-          const focus = insideFocusAt(stage.progress(y), windows);
-          const i = Math.min(windows - 2, Math.floor(focus));
+          const focus = insideFocusAt(y + vh / 2, bounds, span);
+          const i = Math.min(parts.length - 1, Math.floor(focus));
           const t = focus - i;
-          if (t <= 0.0001) return onPane(i);
-          if (t >= 0.9999) return onPane(i + 1);
-          return travel(onPane(i), onPane(i + 1), t, { turns: 1, lift: 1.4, ease: false });
+          if (t <= 0.0001 || i === parts.length - 1) return onWindow(i);
+          if (t >= 0.9999) return onWindow(i + 1);
+          return travel(onWindow(i), onWindow(i + 1), t, { turns: 1, lift: 1.4, ease: false });
         },
       });
     }
