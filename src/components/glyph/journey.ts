@@ -18,9 +18,9 @@
  * that isn't on the page is simply skipped.
  */
 import { T as HERO, heroPose, measureHeroLayout } from "@/components/hero/timeline";
-import { HOP, focusAt as insideFocusAt } from "@/components/inside/timeline";
+import { T as INSIDE, focusAt } from "@/components/inside/timeline";
 import { hopAt, pressAt } from "@/components/sections/shortcuts-timeline";
-import { focusAt as statementFocusAt } from "@/components/statement/timeline";
+import { statementGlyphFocus } from "@/components/sections/statement-timeline";
 import { MAG, T as WB, W, lengthAtX, magY } from "@/components/workbench/timeline";
 import {
   clamp01,
@@ -166,68 +166,112 @@ export function createJourney() {
       });
     }
 
-    // What's inside: on the top edge of the window being read, hopping to the next one as the
-    // line through the middle of the viewport crosses into the next part. The windows are drawn
-    // once beside the list (wide screens) or above each part (phones): only the shown ones count.
+    // What's inside: perched over the opening constellation, then gliding to each feature's bespoke
+    // focal anchor (e.g. touching down as a pen on the Plotter's −3 dB corner frequency).
     const inside = one('[data-glyph-section="inside"]');
-    const byIndex = (a: HTMLElement, b: HTMLElement) =>
-      Number(a.dataset.index) - Number(b.dataset.index);
-    const tops = all('[data-glyph="in-top"]')
-      .filter((top) => top.getClientRects().length > 0)
-      .sort(byIndex);
-    const parts = all("[data-in-entry]").sort(byIndex);
-    if (inside && parts.length > 0 && tops.length === parts.length) {
-      const boxes = parts.map(docBox);
-      const bounds = boxes.slice(0, -1).map((box) => box.top + box.height);
-      const last = boxes[boxes.length - 1]!;
-      const span = vh * HOP;
-      const onWindow = (k: number) => {
-        const c = centre(tops[k]!);
-        const h = Math.min(88, Math.max(46, window.innerWidth * 0.055));
-        return standOn(c.x, c.y, h, { shadow: 0.85, glow: 0.32, glowRadius: h * 1.6 });
+    const stand = one('[data-glyph="in-stand"]');
+    const ruler = one('[data-glyph="in-ruler"]');
+    const anchors = all('[data-glyph="in-anchor"]').sort(
+      (a, b) => Number(a.dataset.index) - Number(b.dataset.index),
+    );
+    if (inside && stand && ruler && anchors.length > 1) {
+      const stage = pinned(inside);
+      const n = anchors.length;
+      const onStand = () => {
+        const c = centre(stand);
+        const h = Math.max(48, c.height * GLYPH_IN_RENDER);
+        return pose(c.x, c.y, h, {
+          shadow: 0.78,
+          glow: 0.52,
+          glowRadius: h * 1.9,
+        });
+      };
+      const onAnchor = (i: number, v: number) => {
+        const el = anchors[i]!;
+        const c = centre(el);
+        const mode = el.dataset.mode ?? "stand";
+        const scale = Number(el.dataset.scale ?? "1");
+        const roll = Number(el.dataset.roll ?? "0");
+        const base = Math.min(102, Math.max(44, ruler.getBoundingClientRect().width * 0.095));
+        const h = base * scale;
+        const spin = Math.sin(v * Math.PI * 5 + i * 1.1) * 0.16;
+        const extra = {
+          spin,
+          roll,
+          shadow: 0.85,
+          glow: mode === "pen" ? 0.38 : 0.48,
+          glowRadius: h * (mode === "pen" ? 2.5 : 2.1),
+        };
+        return mode === "pen" ? penAt(c.x, c.y, h, extra) : standOn(c.x, c.y, h, extra);
       };
       next.push({
         name: "inside",
-        from: boxes[0]!.top - vh * 0.75,
-        to: last.top + last.height - vh * 0.5,
-        arrive: { turns: 1, lift: 1.2 },
+        from: stage.at(0.015),
+        to: stage.at(1),
+        arrive: { turns: 1, lift: 1.1 },
         pose: (y) => {
-          const focus = insideFocusAt(y + vh / 2, bounds, span);
-          const i = Math.min(parts.length - 1, Math.floor(focus));
+          const v = stage.progress(y);
+          const step = range(v, INSIDE.step);
+          if (step < 1) return travel(onStand(), onAnchor(0, v), step, { turns: 1, lift: 1.25 });
+          const focus = focusAt(v, n);
+          const i = Math.min(n - 2, Math.floor(focus));
           const t = focus - i;
-          if (t <= 0.0001 || i === parts.length - 1) return onWindow(i);
-          if (t >= 0.9999) return onWindow(i + 1);
-          return travel(onWindow(i), onWindow(i + 1), t, { turns: 1, lift: 1.4, ease: false });
+          if (t <= 0.0001) return onAnchor(i, v);
+          if (t >= 0.9999) return onAnchor(i + 1, v);
+          return travel(onAnchor(i, v), onAnchor(i + 1, v), t, {
+            turns: 1,
+            lift: 1.15,
+            ease: false,
+          });
         },
       });
     }
 
-    // Statement: after the full stop of the fact on stage, hopping to the next one's as the
-    // headlines roll over.
+    // Statement: sculptural molten glass ƒ performing above each monumental truth.
+    // Smooth pendulum sway + full 360° turn per truth; physically shrinks to a featherweight gem
+    // on beat 2 ("Under 15 MB.") and blooms back to full heroic presence on "Free and open source."
     const statement = one('[data-glyph-section="statement"]');
-    const spots = all('[data-glyph="statement-spot"]');
-    if (statement && spots.length > 1) {
+    const spot = one('[data-glyph="statement-spot"]');
+    if (statement && spot) {
       const stage = pinned(statement);
-      const n = spots.length;
-      const onSpot = (i: number) => {
-        const r = spots[i]!.getBoundingClientRect();
-        return standOn(r.left + r.width / 2, r.bottom, r.height, {
-          glow: 0.4,
-          glowRadius: r.height * 1.3,
-        });
-      };
+      const count = Number(statement.dataset.statementCount ?? "4");
+      // Sculptural pose per beat: [xOffsetFraction, heightScale, glowStrength]
+      const STOPS: readonly [number, number, number][] = [
+        [0, 1.0, 0.62], // 0 · Offline.              — calm, centred heroic presence
+        [-0.08, 0.94, 0.58], // 1 · Native.          — poised slightly left, crisp tilt
+        [0, 0.48, 0.44], // 2 · Under 15 MB.         — shrinks to a featherweight jewel!
+        [0, 1.06, 0.68], // 3 · Free and open source — blooms back to full heroic scale
+      ];
       next.push({
         name: "statement",
         from: stage.at(0),
         to: stage.at(1),
-        arrive: { turns: 1, lift: 1 },
+        arrive: { turns: 1, lift: 1.0 },
         pose: (y) => {
-          const focus = statementFocusAt(stage.progress(y), n);
-          const i = Math.min(n - 2, Math.floor(focus));
-          const t = focus - i;
-          if (t <= 0.0001) return onSpot(i);
-          if (t >= 0.9999) return onSpot(i + 1);
-          return travel(onSpot(i), onSpot(i + 1), t, { turns: 1, lift: 1.5, ease: false });
+          const v = stage.progress(y);
+          const f = statementGlyphFocus(v, count);
+          const i = Math.min(STOPS.length - 2, Math.floor(f));
+          const t = f - i;
+          const a = STOPS[i]!;
+          const b = STOPS[i + 1]!;
+          const c = centre(spot);
+          const baseH = Math.min(c.height, 260);
+          const xOff = lerp(a[0], b[0], t) * window.innerWidth;
+          // Log-space height interpolation so shrinking/blooming feels optically uniform.
+          const scale = Math.exp(lerp(Math.log(a[1]), Math.log(b[1]), t));
+          const h = baseH * scale;
+          const glow = lerp(a[2], b[2], t);
+          // Graceful lift arc between beats + full 360° sculptural spin per beat.
+          const lift = -Math.sin(t * Math.PI) * 22;
+          const spin = f * Math.PI * 2;
+          const roll = Math.sin(f * Math.PI) * 0.06;
+          return pose(c.x + xOff, c.y + lift, h, {
+            spin,
+            roll,
+            glow,
+            glowRadius: h * 1.25,
+            shadow: 0.62,
+          });
         },
       });
     }
